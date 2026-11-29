@@ -1,4 +1,6 @@
 
+import { dailyQuotes } from "./reflections.js";
+
 let createClient=null;
 
 const $=id=>document.getElementById(id);
@@ -41,17 +43,6 @@ function renderStreak(){
     ? `Próximo marco: ${streak.next} dias · faltam ${streak.remaining}`
     : "Todos os marcos iniciais alcançados. Continue no seu ritmo.";
 }
-const dailyQuotes=[
-  "Minha palavra deve encontrar morada nas minhas ações.",
-  "A disciplina não exige perfeição; exige retorno.",
-  "O caminho se constrói na próxima escolha.",
-  "Não preciso vencer o dia inteiro. Preciso cumprir o próximo compromisso.",
-  "Coerência é aproximar o que penso, digo e faço.",
-  "Pequenas ações repetidas mudam a direção de uma vida.",
-  "Descansar também pode ser uma decisão disciplinada.",
-  "Não confunda um tropeço com o abandono do caminho."
-];
-
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const SUPABASE_URL="https://rhqfrsaiooddrudhbhum.supabase.co";
@@ -146,12 +137,11 @@ function save(){
 }
 
 function renderQuote(){
-  const date=today();
-  const custom=S.customQuotes.filter(q=>typeof q==="string"&&q.trim()).map(q=>q.trim());
-  const options=[...dailyQuotes,...custom];
-  const [y,m,d]=date.split("-").map(Number);
-  const index=(Math.floor(Date.UTC(y,m-1,d)/86400000))%options.length;
-  $("dailyQuoteText").textContent="“"+options[index]+"”";
+  const [y,m,d]=today().split("-").map(Number);
+  const dayIndex=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,1))/86400000);
+  const reflection=dailyQuotes[dayIndex]||dailyQuotes[0];
+  $("dailyQuoteText").textContent="“"+reflection.text+"”";
+  $("dailyQuoteNumber").textContent="REFLEXÃO DO DIA · "+String(dayIndex+1).padStart(3,"0")+"/366";
 }
 
 function renderPersonalSettings(){
