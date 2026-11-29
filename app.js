@@ -2,7 +2,45 @@
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const $=id=>document.getElementById(id);
-const today=()=>new Date().toLocaleDateString("en-CA");
+const today=()=>{
+  const d=new Date();
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+};
+
+const shiftDate=(date,days)=>{
+  const [y,m,d]=date.split("-").map(Number);
+  const value=new Date(y,m-1,d);
+  value.setDate(value.getDate()+days);
+  return [value.getFullYear(),String(value.getMonth()+1).padStart(2,"0"),String(value.getDate()).padStart(2,"0")].join("-");
+};
+
+function hasActionOn(date){
+  return Object.values(S.checks[date]||{}).some(Boolean);
+}
+
+function getCoherenceStreak(){
+  const current=today();
+  let cursor=hasActionOn(current)?current:shiftDate(current,-1);
+  let days=0;
+  while(hasActionOn(cursor)){
+    days++;
+    cursor=shiftDate(cursor,-1);
+  }
+  const milestones=[3,7,15,30];
+  const next=milestones.find(value=>value>days)||null;
+  return {days,next,remaining:next?next-days:0};
+}
+
+function renderStreak(){
+  const streak=getCoherenceStreak();
+  $("streakValue").textContent=streak.days;
+  $("streakMessage").textContent=streak.days
+    ? "Você está construindo constância, uma ação de cada vez."
+    : "Uma ação consciente já é um começo.";
+  $("streakMilestone").textContent=streak.next
+    ? `Próximo marco: ${streak.next} dias · faltam ${streak.remaining}`
+    : "Todos os marcos iniciais alcançados. Continue no seu ritmo.";
+}
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const SUPABASE_URL="https://rhqfrsaiooddrudhbhum.supabase.co";
@@ -161,6 +199,8 @@ function render(){
   $("weekDone").textContent=complete;
   $("weekRate").textContent=(total?Math.round(complete/total*100):0)+"%";
   $("weekDays").textContent=days;
+
+  renderStreak();
 
   $("journalHistory").innerHTML=S.journal.slice().reverse().map(j=>`
     <div class="history">
