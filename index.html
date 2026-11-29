@@ -267,6 +267,14 @@
     <button type="button" id="forgotPassword" class="link">Esqueci minha senha</button>
 
     <button id="logout" class="secondary hidden">Sair da conta</button>
+    <div id="syncConflict" class="panel hidden" role="alert" aria-live="assertive">
+      <h2>Alterações em dois aparelhos</h2>
+      <p class="muted tiny">Encontramos versões diferentes. Escolha qual versão deseja preservar. A outra será substituída.</p>
+      <div class="buttons">
+        <button id="keepLocalVersion" type="button" class="primary">Manter este aparelho</button>
+        <button id="useCloudVersion" type="button" class="secondary">Usar versão da nuvem</button>
+      </div>
+    </div>
   </div>
 
   <!-- Área técnica exclusiva do administrador -->
