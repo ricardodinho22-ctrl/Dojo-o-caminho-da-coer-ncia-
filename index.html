@@ -35,7 +35,7 @@
     <b>誠</b>
     <span>
       <small>PRINCÍPIO DO DIA</small><br>
-      “Minha palavra deve encontrar morada nas minhas ações.”
+      <span id="dailyQuoteText">“Minha palavra deve encontrar morada nas minhas ações.”</span>
     </span>
   </div>
 
@@ -143,6 +143,17 @@
     <button class="primary">Adicionar meta</button>
   </form>
 
+  <div class="panel pomodoro">
+    <small class="gold">DESAFIO DE 5 MINUTOS</small>
+    <h2>Comece pequeno</h2>
+    <p class="muted tiny">Escolha uma ação da sua meta e dedique cinco minutos a ela. O objetivo é começar.</p>
+    <strong id="pomodoroDisplay" class="timer-display">05:00</strong>
+    <div class="buttons">
+      <button type="button" id="pomodoroStart" class="primary">Começar</button>
+      <button type="button" id="pomodoroReset" class="secondary">Reiniciar</button>
+    </div>
+    <p id="pomodoroStatus" class="tiny muted" aria-live="polite">Pronto quando você estiver.</p>
+  </div>
   <div id="goalList"></div>
 </section>
 
@@ -247,6 +258,7 @@
         <button type="button" id="signup" class="secondary">Criar conta</button>
       </div>
     </form>
+    <button type="button" id="forgotPassword" class="link">Esqueci minha senha</button>
 
     <button id="logout" class="secondary hidden">Sair da conta</button>
   </div>
@@ -276,12 +288,40 @@
     <p id="configMsg" class="tiny muted"></p>
   </div>
 
+  <div class="panel stack">
+    <h2>Frases pessoais</h2>
+    <p class="muted tiny">As duas frases abaixo entram na rotação diária junto das frases do DOJO.</p>
+    <label>Minha frase 1
+      <textarea id="customQuote1" rows="2" maxlength="180" placeholder="Uma frase que represente seu caminho..."></textarea>
+    </label>
+    <label>Minha frase 2
+      <textarea id="customQuote2" rows="2" maxlength="180" placeholder="Outra frase importante para mim..."></textarea>
+    </label>
+    <button type="button" id="saveQuotes" class="secondary">Salvar frases</button>
+  </div>
+
+  <div class="panel stack">
+    <h2>Lembretes</h2>
+    <label class="check-label"><input type="checkbox" id="remindersEnabled"> Ativar lembretes neste aparelho</label>
+    <label>Horário da frase da manhã
+      <input type="time" id="morningReminder" value="07:00">
+    </label>
+    <label>Horário da reflexão noturna
+      <input type="time" id="nightReminder" value="21:00">
+    </label>
+    <button type="button" id="saveReminders" class="secondary">Salvar lembretes</button>
+    <p class="muted tiny">Os avisos funcionam enquanto o DOJO estiver aberto. Notificações com o aplicativo fechado exigem configuração adicional de servidor e push.</p>
+  </div>
+
   <div class="panel">
     <h2>Seus dados</h2>
     <p class="muted tiny">
       Seus registros são sincronizados na nuvem quando você está conectado.
     </p>
     <button id="export" class="secondary">Exportar backup (.json)</button>
+    <label class="file-import">Restaurar backup JSON
+      <input id="importBackup" type="file" accept="application/json,.json">
+    </label>
   </div>
 </section>
 
