@@ -444,7 +444,8 @@ async function cloudSave(){
     syncQueue=syncQueue.then(async()=>{
       if(!S.user||S.user.id!==userId||S.sb!==client)return;
       try{
-        const payload={user_id:userId,...snapshot,updated_at:new Date().toISOString()};
+        const {customQuotes,...profileData}=snapshot;
+        const payload={user_id:userId,...profileData,custom_quotes:customQuotes,updated_at:new Date().toISOString()};
         const {error}=await client.from("dojo_profiles").upsert(payload,{onConflict:"user_id"});
         if(!S.user||S.user.id!==userId||S.sb!==client)return;
         if(error){
@@ -490,7 +491,7 @@ async function loadCloud(){
       S.journal=data.journal||[];
       S.goals=data.goals||[];
       S.reviews=Array.isArray(data.reviews)?data.reviews:[];
-      S.customQuotes=Array.isArray(data.customQuotes)?data.customQuotes:["",""];
+      S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
 
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
