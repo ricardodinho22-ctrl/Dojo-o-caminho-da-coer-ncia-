@@ -178,6 +178,7 @@ function syncAccountUI(){
 
   $("authForm").classList.toggle("hidden",logged);
   $("logout").classList.toggle("hidden",!logged);
+  $("deleteAccount").classList.toggle("hidden",!logged);
 
   // A configuração técnica só aparece para o administrador autenticado.
   $("adminConfigPanel").classList.toggle("hidden",!isAdmin());
@@ -721,6 +722,30 @@ $("signup").onclick=async()=>{
   }
 };
 
+$("deleteAccount").onclick=async()=>{
+  if(!S.user||!S.sb)return toast("Entre na sua conta para solicitar a exclusão.");
+  const email=S.user.email||"sua conta";
+  if(!confirm("A exclusão apagará permanentemente seu perfil e todos os dados sincronizados do DOJO para "+email+". Exporte um backup antes, se desejar guardar uma cópia. Continuar?"))return;
+  const confirmation=prompt('Para confirmar, digite EXCLUIR MINHA CONTA:');
+  if(confirmation!=="EXCLUIR MINHA CONTA")return toast("Confirmação não corresponde. Nada foi excluído.");
+  const userId=S.user.id;
+  try{
+    status("Solicitando exclusão segura da conta...");
+    const {error}=await S.sb.functions.invoke("delete-account");
+    if(error)throw error;
+    clearTimeout(timer);
+    localStorage.removeItem("dojo-v1-data-user-"+userId);
+    localStorage.removeItem("dojo-v2-pending-"+userId);
+    localStorage.removeItem("dojo-v2-conflict-"+userId);
+    await S.sb.auth.signOut();
+    handleSignedOut();
+    toast("Conta e dados associados excluídos.");
+  }catch(error){
+    status("Não foi possível excluir a conta: "+error.message);
+    toast("Verifique se a função segura de exclusão foi publicada no Supabase.");
+  }
+};
+
 $("logout").onclick=async()=>{
   if(!S.sb)return;
 
@@ -1148,3 +1173,11 @@ if("serviceWorker"in navigator){
   });
 }
       
+
+
+addEventListener("online",()=>{
+  if(S.user&&pendingSyncKey()&&localStorage.getItem(pendingSyncKey())==="1")loadCloud();
+});
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&S.user&&pendingSyncKey()&&localStorage.getItem(pendingSyncKey())==="1")loadCloud();
+});
