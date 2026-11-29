@@ -10,7 +10,7 @@ Este documento acompanha a versão 2.0 na branch `Versao-2.0`. O aplicativo perm
 - [x] Controle otimista de concorrência com coluna `revision` e escolha explícita diante de conflito entre aparelhos.
 - [x] Retentativa de sincronização quando a conexão retorna ou o app volta ao primeiro plano.
 - [x] Tabela de migrações versionadas (`dojo_schema_migrations`) e versão de esquema 2.
-- [ ] Executar a migração atualizada no Supabase e testar conflitos reais com dois aparelhos simultâneos.
+- [x] Executar a migração atualizada no Supabase; versões 2, 3 e 4 constam no histórico.\n- [x] Testar persistência e sincronização entre duas sessões/dispositivos (aprovado pelo usuário).\n- [ ] Testar conflitos reais com edições offline simultâneas em dois aparelhos.
 - [ ] Testar limites reais de armazenamento, falhas de rede, sessão expirada e retomada.
 
 ## 2. Conta, privacidade e segurança
@@ -20,11 +20,11 @@ Este documento acompanha a versão 2.0 na branch `Versao-2.0`. O aplicativo perm
 - [x] Campos de frases e lembretes no esquema.
 - [x] Interface de exclusão de conta e Edge Function autenticada no repositório.
 - [x] Páginas iniciais de Política de Privacidade e Termos de Uso.
-- [ ] Executar `schema.sql` e repetir testes RLS com duas contas independentes (leitura, gravação e exclusão cruzada).
-- [ ] Configurar secrets e publicar a Edge Function `delete-account`; testar com conta descartável.
+- [x] Executar `schema.sql`; RLS de SELECT, INSERT e UPDATE conferida diretamente no banco.\n- [x] Testar isolamento entre duas contas independentes (aprovado pelo usuário).
+- [x] Secret de servidor funcional, Edge Function `delete-account` publicada e autenticada.\n- [x] Exclusão testada com conta descartável; HTTP 200 e ausência confirmada do usuário em `auth.users` e do perfil em `dojo_profiles`.
 - [ ] Definir responsável legal e canal real de contato/suporte/privacidade.
 - [ ] Revisão jurídica dos textos e confirmação dos procedimentos LGPD.
-- [ ] Revisar redirecionamentos de autenticação, confirmação de e-mail, limites e proteção contra abuso no Supabase.
+- [ ] Revisar redirecionamentos de autenticação, confirmação de e-mail, limites e proteção contra abuso no Supabase.\n- [ ] Ativar proteção contra senhas vazadas se disponível no plano Supabase; o Security Advisor ainda aponta essa proteção como desativada.
 
 ## 3. Experiência central gratuita
 - [x] Sequência de coerência com ação diária e marcos 3, 7, 15 e 30 dias.
@@ -78,4 +78,4 @@ Implementado no GitHub na branch `Versao-2.0`: coleção de 366 reflexões, cont
 
 A sintaxe JavaScript do aplicativo e do módulo de reflexões foi verificada estaticamente, a coleção foi executada para confirmar 366 textos distintos e os IDs referenciados no JavaScript foram conferidos contra o HTML. Isso não substitui testes reais no navegador, Android ou Supabase.
 
-**Ações manuais obrigatórias antes de validar a nuvem:** executar `schema.sql`, publicar a Edge Function com secrets seguros, testar duas contas e dois aparelhos, configurar URLs de autenticação e validar a exclusão com conta descartável. O contato de suporte e a revisão jurídica também precisam ser concluídos antes do lançamento público.
+**Verificações concluídas nesta rodada (29/11/2026):** projeto Supabase ativo; migrações 2, 3 e 4 registradas; políticas RLS confirmadas; nenhuma linha órfã em `dojo_profiles`; sincronização entre sessões, isolamento de contas e persistência aprovados pelo usuário; Edge Function `delete-account` publicada e exclusão real de conta descartável confirmada no banco; GitHub Pages e validação automatizada aprovados no commit `b9df30a`.\n\n**Pendências antes de lançamento público/Plus:** testar conflitos offline simultâneos, backup/restauração e arquivos inválidos/grandes, rede/sessão expirada, PWA/offline/acessibilidade em aparelhos reais, URLs e fluxos de autenticação, contato de suporte/privacidade e revisão jurídica. O Security Advisor também aponta proteção contra senhas vazadas desativada; verificar disponibilidade do recurso no plano Supabase e ativá-lo no painel se possível.
