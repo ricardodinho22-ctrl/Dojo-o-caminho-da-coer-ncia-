@@ -59,5 +59,8 @@ A função valida o token do usuário antes de apagar a própria conta. Não pub
 ## Privacidade e termos
 `privacy.html` e `terms.html` são versões iniciais. Antes de lançamento público, identifique o responsável legal, defina canal de suporte/privacidade, confirme os fluxos de exclusão e revise os textos com orientação jurídica.
 
+## Testes de validação
+Consulte `TEST_PLAN_2.0.md` para o roteiro de migração do banco, publicação da função de exclusão, RLS com duas contas, conflitos entre aparelhos, backup/restauração, PWA e acessibilidade.
+
 ## Estado do lançamento
 A implementação no repositório não significa que a versão publicada esteja atualizada. Depois de executar as migrações e publicar a Edge Function, valide os fluxos no endereço público, em dois aparelhos e com duas contas de teste. O DOJO 2.0 continua gratuito; cobrança e direitos Plus permanecem desativados.
