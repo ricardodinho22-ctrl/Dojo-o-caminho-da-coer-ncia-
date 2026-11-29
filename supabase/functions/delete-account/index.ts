@@ -20,8 +20,9 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !anonKey || !serviceKey) return new Response(JSON.stringify({ error: "Server configuration missing" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-  const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
-  const { data: { user }, error: userError } = await userClient.auth.getUser();
+  const userClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const accessToken = authorization.replace(/^Bearer\\s+/i, "");
+  const { data: { user }, error: userError } = await userClient.auth.getUser(accessToken);
   if (userError || !user) return new Response(JSON.stringify({ error: "Invalid session" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   const adminClient = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
