@@ -551,7 +551,8 @@ async function resolveSyncConflict(choice){
   const client=S.sb;
   try{
     if(choice==="cloud"){
-      const remote=S.cloudConflict.remote;
+      const remote=await fetchLatestProfile(client,userId);
+      if(!remote)throw new Error("O perfil remoto não foi encontrado.");
       S.cloudRevision=remote.revision||1;
       S.cloudExists=true;
       S.habits=Array.isArray(remote.habits)?remote.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
@@ -809,7 +810,7 @@ $("deleteAccount").onclick=async()=>{
     localStorage.removeItem("dojo-v1-data-user-"+userId);
     localStorage.removeItem("dojo-v2-pending-"+userId);
     localStorage.removeItem("dojo-v2-conflict-"+userId);
-    await S.sb.auth.signOut();
+    try{await S.sb.auth.signOut({scope:"local"});}catch{}
     handleSignedOut();
     toast("Conta e dados associados excluídos.");
   }catch(error){
