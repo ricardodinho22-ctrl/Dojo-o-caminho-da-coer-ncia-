@@ -128,9 +128,14 @@ function load(){
   }
 }
 
+function pendingSyncKey(){
+  return S.user?"dojo-v2-pending-"+S.user.id:null;
+}
+
 function save(){
   try{
     localStorage.setItem(dataKey(),JSON.stringify(getData()));
+    if(pendingSyncKey())localStorage.setItem(pendingSyncKey(),"1");
   }catch(error){
     toast("Não foi possível salvar neste aparelho. Exporte um backup.");
     console.error("DOJO local save:",error);
@@ -452,6 +457,7 @@ async function cloudSave(){
           status("Erro de sincronização: "+error.message);
           return;
         }
+        if(pendingSyncKey())localStorage.removeItem(pendingSyncKey());
         status("Conta conectada · dados sincronizados");
       }catch(e){
         if(S.user?.id===userId)status("Falha na sincronização: "+e.message);
@@ -483,6 +489,12 @@ async function loadCloud(){
     }
 
     if(data){
+      if(pendingSyncKey()&&localStorage.getItem(pendingSyncKey())==="1"){
+        status("Há alterações locais aguardando sincronização.");
+        render();
+        cloudSave();
+        return;
+      }
       S.habits=Array.isArray(data.habits)
         ?data.habits
         :defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
