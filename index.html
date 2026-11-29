@@ -21,7 +21,7 @@
       <small>CAMINHO DA COERÊNCIA</small>
     </span>
   </div>
-  <button id="accountBtn">◉</button>
+  <button id="accountBtn" aria-label="Abrir minha conta e configurações">◉</button>
 </header>
 
 <main>
@@ -244,7 +244,7 @@
   <h1>Minha conta</h1>
 
   <div class="panel">
-    <p id="cloudStatus">● Conectando à nuvem...</p>
+    <p id="cloudStatus" role="status" aria-live="polite">● Conectando à nuvem...</p>
 
     <p class="muted tiny">
       Entre ou crie sua conta para manter seus registros sincronizados.
@@ -349,24 +349,24 @@
 </main>
 
 <nav>
-  <button class="nav active" data-go="dashboard">
+  <button class="nav active" data-go="dashboard" aria-label="Hoje">
     <b>⌂</b><small>Hoje</small>
   </button>
-  <button class="nav" data-go="habits">
+  <button class="nav" data-go="habits" aria-label="Hábitos">
     <b>✓</b><small>Hábitos</small>
   </button>
-  <button class="nav" data-go="journal">
+  <button class="nav" data-go="journal" aria-label="Diário">
     <b>▤</b><small>Diário</small>
   </button>
-  <button class="nav" data-go="goals">
+  <button class="nav" data-go="goals" aria-label="Metas">
     <b>◎</b><small>Metas</small>
   </button>
-  <button class="nav" data-go="code">
+  <button class="nav" data-go="code" aria-label="Código pessoal">
     <b>道</b><small>Código</small>
   </button>
 </nav>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 </div>
 <script type="module" src="app.js"></script>
