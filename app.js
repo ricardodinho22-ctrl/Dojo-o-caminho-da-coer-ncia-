@@ -41,6 +41,17 @@ function renderStreak(){
     ? `Próximo marco: ${streak.next} dias · faltam ${streak.remaining}`
     : "Todos os marcos iniciais alcançados. Continue no seu ritmo.";
 }
+const dailyQuotes=[
+  "Minha palavra deve encontrar morada nas minhas ações.",
+  "A disciplina não exige perfeição; exige retorno.",
+  "O caminho se constrói na próxima escolha.",
+  "Não preciso vencer o dia inteiro. Preciso cumprir o próximo compromisso.",
+  "Coerência é aproximar o que penso, digo e faço.",
+  "Pequenas ações repetidas mudam a direção de uma vida.",
+  "Descansar também pode ser uma decisão disciplinada.",
+  "Não confunda um tropeço com o abandono do caminho."
+];
+
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const SUPABASE_URL="https://rhqfrsaiooddrudhbhum.supabase.co";
@@ -61,6 +72,8 @@ const S={
   journal:[],
   goals:[],
   reviews:[],
+  customQuotes:["",""],
+  reminders:{enabled:false,morning:"07:00",night:"21:00"},
   sb:null,
   user:null
 };
@@ -84,7 +97,9 @@ function getData(){
     checks:S.checks,
     journal:S.journal,
     goals:S.goals,
-    reviews:S.reviews
+    reviews:S.reviews,
+    customQuotes:S.customQuotes,
+    reminders:S.reminders
   };
 }
 
@@ -99,19 +114,47 @@ function load(){
     S.checks=d.checks||{};
     S.journal=d.journal||[];
     S.goals=d.goals||[];
-    S.reviews=d.reviews||[];
+    S.reviews=Array.isArray(d.reviews)?d.reviews:[];
+    S.customQuotes=Array.isArray(d.customQuotes)?d.customQuotes:["",""];
+    S.reminders={enabled:false,morning:"07:00",night:"21:00",...(d.reminders||{})};
   }catch{
     S.habits=defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
     S.checks={};
     S.journal=[];
     S.goals=[];
     S.reviews=[];
+    S.customQuotes=["",""];
+    S.reminders={enabled:false,morning:"07:00",night:"21:00"};
   }
 }
 
 function save(){
-  localStorage.setItem(dataKey(),JSON.stringify(getData()));
+  try{
+    localStorage.setItem(dataKey(),JSON.stringify(getData()));
+  }catch(error){
+    toast("Não foi possível salvar neste aparelho. Exporte um backup.");
+    console.error("DOJO local save:",error);
+    return false;
+  }
   cloudSave();
+  return true;
+}
+
+function renderQuote(){
+  const date=today();
+  const custom=S.customQuotes.filter(q=>typeof q==="string"&&q.trim()).map(q=>q.trim());
+  const options=[...dailyQuotes,...custom];
+  const [y,m,d]=date.split("-").map(Number);
+  const index=(Math.floor(Date.UTC(y,m-1,d)/86400000))%options.length;
+  $("dailyQuoteText").textContent="“"+options[index]+"”";
+}
+
+function renderPersonalSettings(){
+  $("customQuote1").value=S.customQuotes[0]||"";
+  $("customQuote2").value=S.customQuotes[1]||"";
+  $("remindersEnabled").checked=!!S.reminders.enabled;
+  $("morningReminder").value=S.reminders.morning||"07:00";
+  $("nightReminder").value=S.reminders.night||"21:00";
 }
 
 function toast(t){
@@ -184,7 +227,7 @@ function render(){
   const ds=Array.from({length:7},(_,i)=>{
     const d=new Date(m);
     d.setDate(m.getDate()+i);
-    return d.toLocaleDateString("en-CA");
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
   });
 
   const total=ds.length*active.length;
@@ -201,6 +244,8 @@ function render(){
   $("weekDays").textContent=days;
 
   renderStreak();
+  renderQuote();
+  renderPersonalSettings();
 
   $("journalHistory").innerHTML=S.journal.slice().reverse().map(j=>`
     <div class="history">
@@ -382,6 +427,7 @@ function status(t){
 }
 
 let timer=null;
+let syncQueue=Promise.resolve();
 
 async function cloudSave(){
   if(!S.sb||!S.user)return;
@@ -392,32 +438,23 @@ async function cloudSave(){
   const userId=S.user.id;
   const snapshot=JSON.parse(JSON.stringify(getData()));
 
-  timer=setTimeout(async()=>{
-    if(!S.user||S.user.id!==userId||S.sb!==client)return;
-
-    try{
-      const payload={
-        user_id:userId,
-        ...snapshot,
-        updated_at:new Date().toISOString()
-      };
-
-      const {error}=await client
-        .from("dojo_profiles")
-        .upsert(payload,{onConflict:"user_id"});
-
+  timer=setTimeout(()=>{
+    syncQueue=syncQueue.then(async()=>{
       if(!S.user||S.user.id!==userId||S.sb!==client)return;
-
-      status(error
-        ?"Erro de sincronização: "+error.message
-        :"Conta conectada · dados sincronizados"
-      );
-    }catch(e){
-      if(S.user?.id===userId){
-        status("Falha na sincronização: "+e.message);
+      try{
+        const payload={user_id:userId,...snapshot,updated_at:new Date().toISOString()};
+        const {error}=await client.from("dojo_profiles").upsert(payload,{onConflict:"user_id"});
+        if(!S.user||S.user.id!==userId||S.sb!==client)return;
+        if(error){
+          status("Erro de sincronização: "+error.message);
+          return;
+        }
+        status("Conta conectada · dados sincronizados");
+      }catch(e){
+        if(S.user?.id===userId)status("Falha na sincronização: "+e.message);
       }
-    }
-  },600);
+    }).catch(error=>status("Fila de sincronização: "+error.message));
+  },500);
 }
 
 async function loadCloud(){
@@ -450,7 +487,9 @@ async function loadCloud(){
       S.checks=data.checks||{};
       S.journal=data.journal||[];
       S.goals=data.goals||[];
-      S.reviews=data.reviews||[];
+      S.reviews=Array.isArray(data.reviews)?data.reviews:[];
+      S.customQuotes=Array.isArray(data.customQuotes)?data.customQuotes:["",""];
+      S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
 
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
 
@@ -583,6 +622,14 @@ $("authForm").onsubmit=async e=>{
   }
 };
 
+$("forgotPassword").onclick=async()=>{
+  if(!S.sb)return toast("Não foi possível conectar à nuvem.");
+  const email=$("email").value.trim();
+  if(!email)return toast("Informe seu e-mail para receber o link de recuperação.");
+  const {error}=await S.sb.auth.resetPasswordForEmail(email,{redirectTo:location.href});
+  toast(error?"Erro: "+error.message:"Se o e-mail estiver cadastrado, enviaremos um link de recuperação.");
+};
+
 $("signup").onclick=async()=>{
   if(!S.sb)return toast("Não foi possível conectar à nuvem.");
 
@@ -622,11 +669,123 @@ $("logout").onclick=async()=>{
   toast("Você saiu da sua conta.");
 };
 
+$("saveQuotes").onclick=()=>{
+  S.customQuotes=[$("customQuote1").value.trim(),$("customQuote2").value.trim()];
+  save();
+  renderQuote();
+  toast("Frases pessoais salvas.");
+};
+
+$("saveReminders").onclick=async()=>{
+  S.reminders={
+    enabled:$("remindersEnabled").checked,
+    morning:$("morningReminder").value||"07:00",
+    night:$("nightReminder").value||"21:00"
+  };
+  if(S.reminders.enabled&&"Notification"in window&&Notification.permission==="default"){
+    try{await Notification.requestPermission();}catch{}
+  }
+  save();
+  startReminderChecks();
+  toast("Lembretes atualizados.");
+};
+
+let pomodoroSeconds=300;
+let pomodoroInterval=null;
+function renderPomodoro(){
+  const mm=String(Math.floor(pomodoroSeconds/60)).padStart(2,"0");
+  const ss=String(pomodoroSeconds%60).padStart(2,"0");
+  $("pomodoroDisplay").textContent=mm+":"+ss;
+}
+$("pomodoroStart").onclick=()=>{
+  if(pomodoroInterval)return;
+  $("pomodoroStatus").textContent="Cinco minutos dedicados ao próximo passo.";
+  $("pomodoroStart").textContent="Em andamento";
+  pomodoroInterval=setInterval(()=>{
+    pomodoroSeconds=Math.max(0,pomodoroSeconds-1);
+    renderPomodoro();
+    if(pomodoroSeconds===0){
+      clearInterval(pomodoroInterval);
+      pomodoroInterval=null;
+      $("pomodoroStart").textContent="Começar de novo";
+      $("pomodoroStatus").textContent="Você começou. Esse já é um passo de coerência.";
+      toast("Desafio concluído. Bom trabalho!");
+    }
+  },1000);
+};
+$("pomodoroReset").onclick=()=>{
+  clearInterval(pomodoroInterval);
+  pomodoroInterval=null;
+  pomodoroSeconds=300;
+  $("pomodoroStart").textContent="Começar";
+  $("pomodoroStatus").textContent="Pronto quando você estiver.";
+  renderPomodoro();
+};
+renderPomodoro();
+
+$("importBackup").onchange=async(event)=>{
+  const file=event.target.files?.[0];
+  if(!file)return;
+  try{
+    const imported=JSON.parse(await file.text());
+    if(!imported||!Array.isArray(imported.habits)||typeof imported.checks!=="object"||!Array.isArray(imported.journal)||!Array.isArray(imported.goals)||!Array.isArray(imported.reviews)){
+      throw new Error("Formato de backup inválido.");
+    }
+    if(!confirm("Restaurar este backup vai substituir os dados atuais desta conta/aparelho. Deseja continuar?"))return;
+    S.habits=imported.habits;
+    S.checks=imported.checks||{};
+    S.journal=imported.journal;
+    S.goals=imported.goals;
+    S.reviews=imported.reviews;
+    S.customQuotes=Array.isArray(imported.customQuotes)?imported.customQuotes:["",""];
+    S.reminders=imported.reminders||{enabled:false,morning:"07:00",night:"21:00"};
+    if(save()){render();toast("Backup restaurado.");}
+  }catch(error){toast("Não foi possível restaurar: "+error.message);}
+  finally{event.target.value="";}
+};
+
+let reminderInterval=null;
+function startReminderChecks(){
+  clearInterval(reminderInterval);
+  if(!S.reminders.enabled)return;
+  const check=()=>{
+    const now=new Date();
+    const hhmm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+    const key="dojo-reminder-"+today()+"-"+hhmm;
+    const sent=localStorage.getItem(key);
+    let message="";
+    if(hhmm===S.reminders.morning)message="Princípio do dia: "+$("dailyQuoteText").textContent;
+    if(hhmm===S.reminders.night)message="Reserve alguns minutos para sua reflexão diária.";
+    if(message&&!sent){
+      if("Notification"in window&&Notification.permission==="granted"){
+        new Notification("DOJO — Caminho da Coerência",{body:message,icon:"./icon.svg"});
+      }else{
+        toast(message);
+      }
+      localStorage.setItem(key,"1");
+    }
+  };
+  check();
+  reminderInterval=setInterval(check,30000);
+}
+
 initCloud();
+startReminderChecks();
 
 if("serviceWorker"in navigator){
-  addEventListener("load",()=>{
-    navigator.serviceWorker.register("./sw.js");
+  addEventListener("load",async()=>{
+    try{
+      const registration=await navigator.serviceWorker.register("./sw.js");
+      registration.update();
+      registration.addEventListener("updatefound",()=>{
+        const worker=registration.installing;
+        worker?.addEventListener("statechange",()=>{
+          if(worker.state==="installed"&&navigator.serviceWorker.controller){
+            toast("Atualização do DOJO disponível. Feche e abra o aplicativo.");
+          }
+        });
+      });
+    }catch(error){console.warn("DOJO service worker:",error);}
   });
-                                                             }
+}
       
