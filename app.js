@@ -571,7 +571,17 @@ async function initCloud(){
 
     S.user=data.session?.user||null;
 
-    S.sb.auth.onAuthStateChange((event,session)=>{
+    S.sb.auth.onAuthStateChange(async(event,session)=>{
+      if(event==="PASSWORD_RECOVERY"){
+        const nextPassword=prompt("Digite sua nova senha (mínimo de 6 caracteres):");
+        if(nextPassword&&nextPassword.length>=6){
+          const {error:passwordError}=await S.sb.auth.updateUser({password:nextPassword});
+          toast(passwordError?"Não foi possível atualizar a senha: "+passwordError.message:"Senha atualizada com sucesso.");
+        }else{
+          toast("A nova senha precisa ter pelo menos 6 caracteres.");
+        }
+        return;
+      }
       if(event==="SIGNED_OUT"){
         handleSignedOut();
         return;
