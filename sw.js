@@ -1,5 +1,5 @@
 
-const CACHE="dojo-cache-v2-4";
+const CACHE="dojo-cache-v2-5";
 
 const FILES=[
   "./",
@@ -8,7 +8,9 @@ const FILES=[
   "./app.js",
   "./reflections.js",
   "./manifest.webmanifest",
-  "./icon.svg"
+  "./icon.svg",
+  "./privacy.html",
+  "./terms.html"
 ];
 
 self.addEventListener("install",event=>{
