@@ -8,11 +8,11 @@ Aplicativo web instalável (PWA) para registrar compromissos, refletir sobre esc
 - Marcos de sequência em 3, 7, 15 e 30 dias.
 - Diário pessoal, metas e revisão semanal com perguntas abrangentes.
 - Desafio de foco de cinco minutos associado às metas.
-- Frases diárias rotativas e dois espaços para frases pessoais.
+- 366 reflexões originais, uma por dia do ano (inclui 29 de fevereiro), e dois espaços para frases pessoais no Código.
 - Lembretes de manhã e à noite enquanto o aplicativo estiver aberto.
-- Login por e-mail/senha, recuperação de senha e sincronização opcional com Supabase.
+- Login por e-mail/senha, recuperação de senha, sincronização opcional e detecção de conflitos entre aparelhos por revisão otimista.
 - Armazenamento local, funcionamento básico offline e exportação/restauração JSON.
-- PWA com atualização de cache versionada.
+- PWA com atualização de cache versionada, telas iniciais de privacidade e termos e recursos básicos de acessibilidade.
 
 ## Publicar e instalar
 Hospede os arquivos em HTTPS (GitHub Pages, Netlify ou Vercel). No Android, abra a URL no Chrome e escolha **Instalar app** ou **Adicionar à tela inicial**. O projeto é um PWA, não um APK nativo nem um app publicado na Play Store.
@@ -43,3 +43,21 @@ Abra `http://localhost:8000`.
 
 ## Preparação para o DOJO Plus
 A versão 2.0 mantém todos os recursos atuais gratuitos. Não há cobrança, paywall ou ativação de assinatura. Antes do Plus, concluir testes de segurança/RLS, persistência, sincronização, restauração de backup, recuperação de senha, acessibilidade, funcionamento offline e atualização PWA. A arquitetura comercial e os recursos Plus serão definidos somente depois dessa validação.
+
+
+## Migração e concorrência
+A versão atual utiliza a coluna `revision` em `dojo_profiles` para impedir que uma gravação antiga sobrescreva silenciosamente uma versão mais recente. Ao detectar conflito, o aplicativo pede que o usuário escolha entre manter os dados deste aparelho ou carregar os dados da nuvem. Execute novamente o `schema.sql` no Supabase antes de testar essa função. A tabela `dojo_schema_migrations` registra a versão de esquema aplicada.
+
+## Exclusão de conta
+A interface chama a Edge Function `delete-account`. Para ativá-la:
+1. Instale e configure a CLI do Supabase no ambiente de desenvolvimento.
+2. Configure os secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` no projeto Supabase. A chave service role deve existir somente como secret no servidor.
+3. Publique com `supabase functions deploy delete-account`.
+4. Teste com uma conta descartável e confirme que a autenticação e a linha em `dojo_profiles` são removidas.
+A função valida o token do usuário antes de apagar a própria conta. Não publique a chave service role no GitHub nem no aplicativo.
+
+## Privacidade e termos
+`privacy.html` e `terms.html` são versões iniciais. Antes de lançamento público, identifique o responsável legal, defina canal de suporte/privacidade, confirme os fluxos de exclusão e revise os textos com orientação jurídica.
+
+## Estado do lançamento
+A implementação no repositório não significa que a versão publicada esteja atualizada. Depois de executar as migrações e publicar a Edge Function, valide os fluxos no endereço público, em dois aparelhos e com duas contas de teste. O DOJO 2.0 continua gratuito; cobrança e direitos Plus permanecem desativados.
