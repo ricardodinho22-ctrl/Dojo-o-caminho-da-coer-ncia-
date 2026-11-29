@@ -399,7 +399,9 @@ $("export").onclick=()=>{
       checks:S.checks,
       journal:S.journal,
       goals:S.goals,
-      reviews:S.reviews
+      reviews:S.reviews,
+      customQuotes:S.customQuotes,
+      reminders:S.reminders
     },null,2)
   ],{type:"application/json"});
 
@@ -494,6 +496,7 @@ async function loadCloud(){
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
 
       render();
+      startReminderChecks();
       status("Conta conectada · dados sincronizados");
     }else{
       // Uma conta nova recebe apenas seus próprios dados locais ou os padrões.
@@ -501,6 +504,7 @@ async function loadCloud(){
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
 
       render();
+      startReminderChecks();
       status("Conta conectada · preparando sincronização");
 
       cloudSave();
