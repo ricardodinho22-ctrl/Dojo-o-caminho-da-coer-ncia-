@@ -1,43 +1,45 @@
-# DOJO — Caminho da Coerência (MVP 0.1)
+# DOJO — Caminho da Coerência · Versão 2.0
 
-Aplicativo web instalável (PWA) com visual inspirado em um dojo, armazenamento local e sincronização opcional com Supabase.
+Aplicativo web instalável (PWA) para registrar compromissos, refletir sobre escolhas e acompanhar a própria evolução. O princípio central é coerência entre pensamento, palavra e ação — sem ranking e sem exigência de perfeição.
 
-## Recursos incluídos
-- Painel diário com cinco compromissos iniciais e barra de progresso.
-- Criar e remover hábitos.
-- Diário de coerência: vitória, dificuldade e aprendizado.
-- Metas com próxima ação e marcação de conclusão.
-- Código pessoal com oito princípios.
-- Revisão semanal com seis perguntas.
-- Indicadores básicos da semana.
-- Exportação de backup JSON.
-- Login por e-mail/senha e sincronização Supabase.
-- Layout responsivo e suporte básico offline via service worker.
+## Recursos da versão 2.0
+- Painel diário com hábitos padrão e compromissos personalizados.
+- Histórico de marcações e sequência de coerência (dias com ao menos uma ação).
+- Marcos de sequência em 3, 7, 15 e 30 dias.
+- Diário pessoal, metas e revisão semanal com perguntas abrangentes.
+- Desafio de foco de cinco minutos associado às metas.
+- Frases diárias rotativas e dois espaços para frases pessoais.
+- Lembretes de manhã e à noite enquanto o aplicativo estiver aberto.
+- Login por e-mail/senha, recuperação de senha e sincronização opcional com Supabase.
+- Armazenamento local, funcionamento básico offline e exportação/restauração JSON.
+- PWA com atualização de cache versionada.
+
+## Publicar e instalar
+Hospede os arquivos em HTTPS (GitHub Pages, Netlify ou Vercel). No Android, abra a URL no Chrome e escolha **Instalar app** ou **Adicionar à tela inicial**. O projeto é um PWA, não um APK nativo nem um app publicado na Play Store.
+
+## Configurar o Supabase
+1. Abra o projeto Supabase usado pelo DOJO.
+2. No SQL Editor, execute o conteúdo atualizado de `schema.sql`. O script cria a tabela se necessário, adiciona os campos novos sem apagar os dados e recria as políticas RLS.
+3. Confirme em Authentication que o login por e-mail está habilitado e ajuste a confirmação de e-mail conforme desejar.
+4. Configure as URLs permitidas de redirecionamento para o endereço publicado do DOJO, para que a recuperação de senha retorne ao aplicativo.
+5. Entre no DOJO e teste criação de conta, login, saída, recuperação de senha e sincronização.
+6. Use somente a chave pública `anon`/publishable no cliente. Nunca coloque `service_role` ou uma chave secret no aplicativo.
+
+A tabela `dojo_profiles` mantém uma linha por usuário e as políticas RLS restringem leitura, inserção e atualização à própria conta. O cliente não deve ser considerado uma barreira de segurança; a proteção efetiva dos dados depende das políticas do Supabase.
+
+## Dados, backup e sincronização
+- Sem conexão com a nuvem, os dados ficam no armazenamento local do aparelho/navegador.
+- Exporte backups JSON periodicamente, especialmente antes de atualizar ou trocar de aparelho.
+- A versão 2.0 preserva alterações locais pendentes quando a conexão retorna. A sincronização ainda precisa ser testada em múltiplos dispositivos e sob edições simultâneas; não assumir resolução automática de conflitos até essa validação.
+- O lembrete de manhã/noite funciona enquanto o DOJO está aberto. Notificações confiáveis com o app fechado exigem serviço de push e infraestrutura adicional.
+- O desafio de cinco minutos é um temporizador local; não bloqueia o uso do aparelho.
 
 ## Testar localmente
-O PWA e módulos ES precisam ser servidos por HTTP(S), não abrindo `index.html` diretamente.
-1. Instale Python 3.
-2. Na pasta do projeto, execute: `python -m http.server 8000`
-3. Abra `http://localhost:8000`.
+Os módulos ES e o PWA precisam de HTTP(S); não abra `index.html` diretamente.
+```bash
+python -m http.server 8000
+```
+Abra `http://localhost:8000`.
 
-## Publicar para instalar no Android
-Hospede a pasta em um serviço HTTPS (por exemplo, GitHub Pages, Netlify ou Vercel).
-No Android, abra a URL no Chrome e escolha **Instalar app** ou **Adicionar à tela inicial**.
-O projeto ainda não é um APK nativo nem foi publicado na Play Store.
-
-## Configurar sincronização na nuvem (Supabase)
-1. Crie um projeto em https://supabase.com/.
-2. No painel do projeto, copie a Project URL e a chave pública `anon`/`publishable`.
-   **Nunca coloque a chave `service_role` no aplicativo.**
-3. Abra `supabase/schema.sql` no SQL Editor do Supabase e execute o script.
-4. Publique o site em HTTPS, abra o DOJO e entre em **Minha conta**.
-5. Cole Project URL e chave pública e salve.
-6. Crie uma conta com e-mail e senha. Se a confirmação de e-mail estiver ativa, confirme pelo e-mail recebido.
-7. Entre. Os dados serão carregados/salvos na tabela `dojo_profiles`; as políticas RLS limitam cada usuário à própria linha.
-
-## Observações importantes
-- Sem Supabase configurado, os dados ficam no `localStorage` do navegador/aparelho.
-- O MVP sincroniza o estado completo do perfil em uma linha por usuário. Para uso multi-dispositivo simultâneo intenso, a próxima versão deve migrar para tabelas normalizadas e resolução de conflitos.
-- A primeira versão não possui notificações push, biometria, recuperação de senha customizada ou publicação na Play Store.
-- Faça exportações periódicas em JSON enquanto testa.
-- Este é um protótipo inicial; revise segurança, acessibilidade e políticas de privacidade antes de distribuição pública.
+## Preparação para o DOJO Plus
+A versão 2.0 mantém todos os recursos atuais gratuitos. Não há cobrança, paywall ou ativação de assinatura. Antes do Plus, concluir testes de segurança/RLS, persistência, sincronização, restauração de backup, recuperação de senha, acessibilidade, funcionamento offline e atualização PWA. A arquitetura comercial e os recursos Plus serão definidos somente depois dessa validação.
