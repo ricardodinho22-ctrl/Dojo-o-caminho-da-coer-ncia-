@@ -1,5 +1,5 @@
 
-import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+let createClient=null;
 
 const $=id=>document.getElementById(id);
 const today=()=>{
@@ -550,6 +550,8 @@ async function initCloud(){
 
   try{
     const c=config();
+    const supabaseModule=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+    createClient=supabaseModule.createClient;
     S.sb=createClient(c.url,c.key);
 
     const {data,error}=await S.sb.auth.getSession();
