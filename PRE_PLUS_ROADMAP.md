@@ -1,78 +1,81 @@
 # DOJO — Plano de preparação antes do Plus
 
-Este documento define o que precisa estar concluído antes de ativar qualquer cobrança. A versão 2.0 permanece gratuita durante todo o ciclo de validação.
+Este documento acompanha a versão 2.0 na branch `Versao-2.0`. O aplicativo permanece gratuito durante a validação; não implementar cobrança até cumprir os critérios mínimos.
 
 ## 1. Fundação e confiabilidade
-
-- [x] Preservar o funcionamento local quando a biblioteca do Supabase não estiver disponível.
-- [x] Corrigir a formatação de datas locais para evitar deslocamento de dia por fuso horário.
-- [x] Registrar alterações locais pendentes para tentar sincronizá-las após reconexão.
-- [x] Serializar gravações agendadas no mesmo aparelho para reduzir gravações fora de ordem.
-- [ ] Implementar resolução transacional de conflitos entre aparelhos (controle de versão/concorrência no banco).
-- [ ] Testar limites de armazenamento, falhas de rede, sessão expirada e retomada do aplicativo.
-- [ ] Definir migrações de dados versionadas e testadas antes de cada atualização.
+- [x] Funcionamento local quando a biblioteca Supabase não estiver disponível.
+- [x] Datas locais sem deslocamento por fuso horário.
+- [x] Registro de alterações locais pendentes.
+- [x] Fila de gravação serializada no mesmo aparelho.
+- [x] Controle otimista de concorrência com coluna `revision` e escolha explícita diante de conflito entre aparelhos.
+- [x] Retentativa de sincronização quando a conexão retorna ou o app volta ao primeiro plano.
+- [x] Tabela de migrações versionadas (`dojo_schema_migrations`) e versão de esquema 2.
+- [ ] Executar a migração atualizada no Supabase e testar conflitos reais com dois aparelhos simultâneos.
+- [ ] Testar limites reais de armazenamento, falhas de rede, sessão expirada e retomada.
 
 ## 2. Conta, privacidade e segurança
-
-- [x] Manter a configuração do Supabase restrita à interface administrativa.
-- [x] Manter as operações de perfil protegidas por RLS e por usuário autenticado.
-- [x] Adicionar fluxo de solicitação de recuperação de senha.
-- [x] Adicionar campos de frases e lembretes ao esquema sem apagar dados existentes.
-- [ ] Reexecutar testes RLS com duas contas independentes depois da atualização do SQL.
-- [ ] Implementar exclusão de conta e exclusão dos dados associados, com confirmação clara.
-- [ ] Criar política de privacidade, termos de uso e canal de contato/suporte.
-- [ ] Documentar retenção, exportação, exclusão e tratamento de dados conforme a LGPD.
-- [ ] Revisar a configuração de autenticação, redirecionamentos e proteção contra abuso.
+- [x] Configuração técnica do Supabase restrita à interface administrativa.
+- [x] Operações de perfil protegidas por RLS por usuário.
+- [x] Solicitação de recuperação de senha.
+- [x] Campos de frases e lembretes no esquema.
+- [x] Interface de exclusão de conta e Edge Function autenticada no repositório.
+- [x] Páginas iniciais de Política de Privacidade e Termos de Uso.
+- [ ] Executar `schema.sql` e repetir testes RLS com duas contas independentes (leitura, gravação e exclusão cruzada).
+- [ ] Configurar secrets e publicar a Edge Function `delete-account`; testar com conta descartável.
+- [ ] Definir responsável legal e canal real de contato/suporte/privacidade.
+- [ ] Revisão jurídica dos textos e confirmação dos procedimentos LGPD.
+- [ ] Revisar redirecionamentos de autenticação, confirmação de e-mail, limites e proteção contra abuso no Supabase.
 
 ## 3. Experiência central gratuita
+- [x] Sequência de coerência com ação diária e marcos 3, 7, 15 e 30 dias.
+- [x] Revisão semanal com perguntas abrangentes.
+- [x] 366 reflexões originais, indexadas por dia do ano e incluindo ano bissexto.
+- [x] Duas frases pessoais no Código Pessoal.
+- [x] Temporizador de foco de cinco minutos.
+- [x] Lembretes locais enquanto o aplicativo está aberto.
+- [x] Exportação e restauração de backup JSON com validação básica e versão.
+- [x] Exclusão individual de registros do diário.
+- [x] Edição e exclusão de revisões semanais com confirmação.
+- [ ] Testar exportação/restauração com dados reais e arquivos inválidos/grandes.
+- [ ] Validar estados vazios, mensagens de erro e navegação em aparelhos pequenos.
+- [x] Decisão desta versão: não implementar push com app fechado até haver demanda comprovada; manter lembretes locais com o app aberto.
 
-- [x] Sequência de coerência baseada em ao menos uma ação registrada no dia.
-- [x] Marcos de 3, 7, 15 e 30 dias, sem exigir perfeição.
-- [x] Revisão semanal com linguagem abrangente.
-- [x] Frases diárias rotativas e dois espaços para frases pessoais.
-- [x] Temporizador de foco de cinco minutos dentro da área de metas.
-- [x] Lembretes locais de manhã e à noite enquanto o aplicativo está aberto.
-- [x] Exportação e restauração de backup JSON com confirmação.
-- [ ] Validar acessibilidade, textos, estados vazios, mensagens de erro e navegação em telas pequenas.
-- [ ] Decidir, após testes, se lembretes com o app fechado são necessários; isso exige infraestrutura de push.
-- [ ] Revisar histórico, edição e exclusão de registros para evitar perda acidental.
-
-## 4. PWA, desempenho e compatibilidade
-
-- [x] Atualizar a versão do cache do service worker.
-- [x] Permitir que o aplicativo abra em modo local mesmo quando o módulo remoto do Supabase não carrega.
+## 4. PWA, desempenho e acessibilidade
+- [x] Cache versionado e atualização do service worker.
+- [x] Modo local quando o módulo remoto do Supabase falha.
+- [x] Cache das reflexões e páginas legais.
+- [x] Melhorias iniciais de foco por teclado, rótulos acessíveis e respeito a movimento reduzido.
 - [ ] Testar instalação, atualização, modo offline e retorno online no Android e em navegadores desktop.
-- [ ] Testar carregamento com conexão lenta e falhas no CDN.
-- [ ] Verificar acessibilidade por teclado/leitor de tela e contraste.
-- [ ] Definir rotina de backup e recuperação antes de publicar atualizações.
+- [ ] Testar conexão lenta, CDN indisponível e sessão expirada.
+- [ ] Testar leitor de tela, navegação por teclado, contraste e zoom em aparelho real.
+- [ ] Definir rotina operacional de backup e recuperação antes de cada publicação.
 
-## 5. Preparação comercial do Plus (não ativar ainda)
+## 5. Preparação comercial do Plus — intencionalmente não implementada
+- [ ] Definir precisamente os recursos gratuitos e Plus.
+- [ ] Criar entitlements validados no servidor.
+- [ ] Escolher pagamento e distribuição (web/Play Store; iOS futuramente).
+- [ ] Implementar compra, renovação, cancelamento, expiração, reembolso e restauração.
+- [ ] Implementar webhooks/validação de recibos e idempotência.
+- [ ] Criar gerenciamento de assinatura e suporte de cobrança.
+- [ ] Testar direitos Plus entre aparelhos, reinstalações e troca de conta.
+- [ ] Definir preço, termos comerciais e política de cancelamento.
+- [x] Não ativar cobrança nesta versão de validação.
 
-- [ ] Definir com precisão quais recursos continuam gratuitos e quais serão Plus.
-- [ ] Criar tabela/serviço de direitos de acesso (entitlements) validado no servidor; nunca confiar apenas em bloqueios no JavaScript do cliente.
-- [ ] Escolher o meio de pagamento e a estratégia de distribuição (web, Play Store e, futuramente, iOS).
-- [ ] Implementar compra, renovação, cancelamento, expiração, reembolso e restauração de compra.
-- [ ] Implementar webhooks/validação de recibos e tratamento de eventos idempotente.
-- [ ] Criar área de gerenciamento da assinatura e suporte a falhas de cobrança.
-- [ ] Testar acesso Plus em múltiplos aparelhos e após reinstalação/troca de conta.
-- [ ] Definir preço, termos, política de cancelamento e comunicação de benefícios.
-- [ ] Não ativar cobrança até todos os testes de segurança, dados e pagamentos passarem.
-
-## 6. Critérios mínimos para liberar o Plus
-
+## 6. Critérios mínimos antes de liberar o Plus
 1. Dois usuários não conseguem ler, alterar ou excluir dados um do outro.
-2. Hábitos removidos permanecem removidos após sair, entrar e trocar de aparelho.
+2. Hábitos removidos permanecem removidos após login e troca de aparelho.
 3. Diário, metas, revisões, frases e lembretes persistem após reinício.
-4. Alterações offline são preservadas e conflitos entre aparelhos têm tratamento explícito.
-5. Backup exporta e restaura todos os dados, com validação e confirmação.
-6. Login, cadastro, saída e recuperação de senha funcionam no ambiente publicado.
-7. O PWA instala, atualiza e abre offline sem corromper dados.
-8. Exclusão de conta, privacidade, termos e suporte estão disponíveis.
+4. Alterações offline são preservadas e conflitos entre aparelhos são apresentados sem sobrescrita silenciosa.
+5. Backup exporta e restaura todos os dados com validação e confirmação.
+6. Login, cadastro, saída e recuperação funcionam no ambiente publicado.
+7. PWA instala, atualiza e abre offline sem corromper dados.
+8. Exclusão de conta, privacidade, termos e suporte estão operacionais.
 9. Direitos Plus são validados no servidor e compras podem ser restauradas.
-10. Uma rodada de testes fechados não apresenta falhas críticas.
+10. Testes fechados não apresentam falhas críticas.
 
 ## Situação desta rodada
+Implementado no GitHub na branch `Versao-2.0`: coleção de 366 reflexões, controle de concorrência, escolhas de resolução de conflito, exclusão de conta via Edge Function, páginas iniciais legais, edição/exclusão de revisões, validação/versionamento básico de backup, melhorias de acessibilidade e atualização do PWA.
 
-A interface, o cliente e o esquema SQL receberam alterações na branch `Versao-2.0`. A sintaxe JavaScript e do service worker foi verificada estaticamente e os IDs usados pelo JavaScript foram conferidos contra o HTML. Isso não substitui testes reais no navegador, Android ou Supabase.
+A sintaxe JavaScript do aplicativo e do módulo de reflexões foi verificada estaticamente, a coleção foi executada para confirmar 366 textos distintos e os IDs referenciados no JavaScript foram conferidos contra o HTML. Isso não substitui testes reais no navegador, Android ou Supabase.
 
-**Ação manual necessária antes dos testes de nuvem:** executar o arquivo `schema.sql` atualizado no SQL Editor do projeto Supabase. Depois, testar autenticação, RLS, persistência e sincronização com duas contas e, se possível, dois aparelhos.
+**Ações manuais obrigatórias antes de validar a nuvem:** executar `schema.sql`, publicar a Edge Function com secrets seguros, testar duas contas e dois aparelhos, configurar URLs de autenticação e validar a exclusão com conta descartável. O contato de suporte e a revisão jurídica também precisam ser concluídos antes do lançamento público.
