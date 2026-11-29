@@ -51,7 +51,7 @@ A versão atual utiliza a coluna `revision` em `dojo_profiles` para impedir que 
 ## Exclusão de conta
 A interface chama a Edge Function `delete-account`. Para ativá-la:
 1. Instale e configure a CLI do Supabase no ambiente de desenvolvimento.
-2. Configure os secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` no projeto Supabase. A chave service role deve existir somente como secret no servidor.
+2. Configure `SUPABASE_SERVICE_ROLE_KEY` como secret no projeto Supabase. `SUPABASE_URL` e `SUPABASE_ANON_KEY` são disponibilizadas pelo ambiente Edge Functions. A chave service role deve existir somente como secret no servidor.
 3. Publique com `supabase functions deploy delete-account`.
 4. Teste com uma conta descartável e confirme que a autenticação e a linha em `dojo_profiles` são removidas.
 A função valida o token do usuário antes de apagar a própria conta. Não publique a chave service role no GitHub nem no aplicativo.
