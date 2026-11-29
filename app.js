@@ -438,6 +438,7 @@ $("reviewForm").onsubmit=e=>{
 $("export").onclick=()=>{
   const blob=new Blob([
     JSON.stringify({
+      formatVersion:2,
       exportedAt:new Date().toISOString(),
       habits:S.habits,
       checks:S.checks,
@@ -850,8 +851,9 @@ $("importBackup").onchange=async(event)=>{
   const file=event.target.files?.[0];
   if(!file)return;
   try{
+    if(file.size>10*1024*1024)throw new Error("O backup ultrapassa o limite de 10 MB.");
     const imported=JSON.parse(await file.text());
-    if(!imported||!Array.isArray(imported.habits)||typeof imported.checks!=="object"||!Array.isArray(imported.journal)||!Array.isArray(imported.goals)||!Array.isArray(imported.reviews)){
+    if(!imported||![undefined,1,2].includes(imported.formatVersion)||!Array.isArray(imported.habits)||!imported.checks||typeof imported.checks!=="object"||Array.isArray(imported.checks)||!Array.isArray(imported.journal)||!Array.isArray(imported.goals)||!Array.isArray(imported.reviews)){
       throw new Error("Formato de backup inválido.");
     }
     if(!confirm("Restaurar este backup vai substituir os dados atuais desta conta/aparelho. Deseja continuar?"))return;
