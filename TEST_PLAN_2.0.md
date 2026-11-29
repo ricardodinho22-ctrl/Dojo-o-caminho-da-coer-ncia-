@@ -12,11 +12,11 @@ Este roteiro separa verificações estáticas feitas no código de testes que de
 2. Acesse SQL Editor.
 3. Abra o arquivo `schema.sql` desta branch e execute o script inteiro.
 4. Confirme que `dojo_profiles` possui as colunas `custom_quotes`, `reminders` e `revision`.
-5. Confirme que a tabela `dojo_schema_migrations` registra as versões 2 e 3.
+5. Confirme que a tabela `dojo_schema_migrations` registra as versões 2, 3 e 4.
 6. Confirme que as políticas RLS de SELECT, INSERT e UPDATE continuam ativas para `auth.uid() = user_id`.
 
 ## C. Publicar exclusão de conta
-A exclusão de conta só funcionará depois que a Edge Function estiver publicada.
+A Edge Function já está publicada e foi testada com uma conta descartável em 29/11/2026. O procedimento abaixo serve para uma futura republicação ou repetição controlada do teste.
 1. No ambiente com Supabase CLI, faça login e vincule o projeto pelo ref `rhqfrsaiooddrudhbhum`.
 2. Configure o secret do servidor com a chave service role: `supabase secrets set SUPABASE_SERVICE_ROLE_KEY=...`.
 3. Publique a função: `supabase functions deploy delete-account`.
@@ -31,7 +31,7 @@ A exclusão de conta só funcionará depois que a Edge Function estiver publicad
 5. Tente consultar o perfil da outra conta usando a sessão autenticada correspondente; a RLS deve impedir leitura e alteração cruzada.
 6. Não use a conta de produção para esse teste.
 
-## E. Conflito entre aparelhos
+A sincronização entre duas sessões/dispositivos com a mesma conta e o isolamento entre contas foram aprovados pelo usuário. O teste específico de conflito por edição offline simultânea ainda está pendente.\n\n## E. Conflito entre aparelhos
 1. Entre com a mesma conta de teste em dois aparelhos/navegadores.
 2. Desconecte a internet do aparelho 1 e altere um hábito ou registro.
 3. No aparelho 2, conectado, faça outra alteração e aguarde a sincronização.
@@ -55,7 +55,7 @@ A exclusão de conta só funcionará depois que a Edge Function estiver publicad
 6. Navegue por teclado, amplie o zoom e teste leitor de tela/contraste.
 7. Confirme que a reflexão do dia é estável durante o mesmo dia, muda no dia seguinte e que o índice 366 aparece em 31 de dezembro de ano bissexto.
 
-## H. Critério de conclusão
+## Resultados verificados em 29/11/2026\n\n- [x] Migrações 2, 3 e 4 aplicadas e registradas no Supabase.\n- [x] RLS de SELECT, INSERT e UPDATE conferida diretamente; nenhuma linha órfã em `dojo_profiles`.\n- [x] Persistência de hábitos e sincronização entre sessões/dispositivos aprovadas pelo usuário.\n- [x] Isolamento entre contas aprovado pelo usuário.\n- [x] Exclusão de conta descartável: Edge Function respondeu HTTP 200; consulta direta confirmou ausência do usuário em `auth.users` e do perfil em `dojo_profiles`.\n- [x] GitHub Pages publicado e workflow de validação estática aprovado no commit `b9df30a`.\n- [ ] Proteção contra senhas vazadas: Security Advisor ainda indica desativada; verificar disponibilidade no plano e ativar no painel se elegível.\n\n## H. Critério de conclusão
 Registre o resultado de cada etapa como aprovado, reprovado ou bloqueado. Não marque o DOJO como pronto para lançamento público enquanto exclusão de conta, RLS, sincronização, backup, autenticação e PWA não tiverem sido testados no ambiente real.
 
 ## Fora do escopo desta versão
