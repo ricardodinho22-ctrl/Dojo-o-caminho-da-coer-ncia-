@@ -1,0 +1,23 @@
+name: DOJO 2.0 validation
+
+on:
+  push:
+    branches: [Versao-2.0]
+  pull_request:
+    branches: [Versao-2.0]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check reflections.js
+          node --check sw.js
+      - name: Run project tests
+        run: npm test
