@@ -19,7 +19,7 @@ Hospede os arquivos em HTTPS (GitHub Pages, Netlify ou Vercel). No Android, abra
 
 ## Configurar o Supabase
 1. Abra o projeto Supabase usado pelo DOJO.
-2. No SQL Editor, execute o conteúdo atualizado de `schema.sql`. O script cria a tabela se necessário, adiciona os campos novos sem apagar os dados e recria as políticas RLS.
+2. A migração `schema.sql` já foi aplicada no projeto ativo; o histórico registra as versões 2, 3 e 4. Não é necessário executá-la novamente sem uma nova alteração de esquema.
 3. Confirme em Authentication que o login por e-mail está habilitado e ajuste a confirmação de e-mail conforme desejar.
 4. Configure as URLs permitidas de redirecionamento para o endereço publicado do DOJO, para que a recuperação de senha retorne ao aplicativo.
 5. Entre no DOJO e teste criação de conta, login, saída, recuperação de senha e sincronização.
@@ -30,7 +30,7 @@ A tabela `dojo_profiles` mantém uma linha por usuário e as políticas RLS rest
 ## Dados, backup e sincronização
 - Sem conexão com a nuvem, os dados ficam no armazenamento local do aparelho/navegador.
 - Exporte backups JSON periodicamente, especialmente antes de atualizar ou trocar de aparelho.
-- A versão 2.0 preserva alterações locais pendentes quando a conexão retorna. A sincronização ainda precisa ser testada em múltiplos dispositivos e sob edições simultâneas; não assumir resolução automática de conflitos até essa validação.
+- A persistência e a sincronização entre duas sessões/dispositivos foram testadas e aprovadas. O fluxo específico de conflito por edições offline simultâneas ainda precisa de teste antes do Plus.
 - O lembrete de manhã/noite funciona enquanto o DOJO está aberto. Notificações confiáveis com o app fechado exigem serviço de push e infraestrutura adicional.
 - O desafio de cinco minutos é um temporizador local; não bloqueia o uso do aparelho.
 
@@ -63,4 +63,4 @@ A função valida o token do usuário antes de apagar a própria conta. Não pub
 Consulte `TEST_PLAN_2.0.md` para o roteiro de migração do banco, publicação da função de exclusão, RLS com duas contas, conflitos entre aparelhos, backup/restauração, PWA e acessibilidade.
 
 ## Estado do lançamento
-A implementação no repositório não significa que a versão publicada esteja atualizada. Depois de executar as migrações e publicar a Edge Function, valide os fluxos no endereço público, em dois aparelhos e com duas contas de teste. O DOJO 2.0 continua gratuito; cobrança e direitos Plus permanecem desativados.
+A versão publicada e a validação estática do GitHub Actions estão aprovadas no commit `b9df30a`. Persistência, sincronização entre sessões, isolamento entre contas e exclusão de conta foram validados. Ainda faltam testes de conflito offline simultâneo, backup/restauração, PWA/offline/acessibilidade em aparelhos reais, revisão legal e definição de contato de suporte. O Security Advisor indica proteção contra senhas vazadas desativada; verificar disponibilidade no plano e ativar no painel se elegível. O DOJO 2.0 continua gratuito; cobrança e direitos Plus permanecem desativados.
