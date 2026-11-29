@@ -78,3 +78,4 @@ values
   (2,'DOJO 2.0 profile revision and conflict control'),
   (3,'Ensure account profile is removed with auth user')
 on conflict (version) do nothing;
+alter table public.dojo_schema_migrations enable row level security;
