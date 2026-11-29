@@ -492,6 +492,7 @@ function showSyncConflict(localSnapshot,remoteProfile){
   try{localStorage.setItem("dojo-v2-conflict-"+S.user.id,JSON.stringify(S.cloudConflict));}catch{}
   $("syncConflict").classList.remove("hidden");
   status("Conflito entre aparelhos: escolha qual versão preservar.");
+  toast("Conflito entre aparelhos. Abra Minha conta para escolher a versão.");
 }
 
 function hideSyncConflict(){
@@ -517,6 +518,10 @@ async function cloudSave(){
           :await client.from("dojo_profiles").insert(payload).select("revision").maybeSingle();
         if(!S.user||S.user.id!==userId||S.sb!==client)return;
         if(result.error){
+          if(result.error.code==="23505"){
+            const remote=await fetchLatestProfile(client,userId);
+            if(remote){showSyncConflict(snapshot,remote);toast("Conflito entre aparelhos. Abra Minha conta para escolher a versão.");return;}
+          }
           status("Erro de sincronização: "+result.error.message);
           return;
         }
