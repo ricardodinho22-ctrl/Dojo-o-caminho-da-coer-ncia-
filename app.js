@@ -299,8 +299,37 @@ function render(){
       <small>REVISÃO · ${dateLabel(r.date)}</small>
       <p><b>Compromissos:</b> ${esc(r.a)}</p>
       <p><b>Prioridades:</b> ${esc(r.f)}</p>
+      <div class="buttons">
+        <button type="button" class="secondary" data-review-edit="${esc(r.id)}">Editar</button>
+        <button type="button" class="secondary" data-review-delete="${esc(r.id)}">Excluir</button>
+      </div>
     </div>
   `).join("");
+
+  document.querySelectorAll("[data-review-edit]").forEach(button=>button.onclick=()=>{
+    const review=S.reviews.find(item=>item.id===button.dataset.reviewEdit);
+    if(!review)return;
+    const fields=[["a","Compromissos"],["b","O que funcionou"],["c","Dificuldades"],["d","Aprendizados"],["e","O que ajustar"],["f","Prioridades"]];
+    const edited={};
+    for(const [key,label] of fields){
+      const value=prompt(label+":",review[key]||"");
+      if(value===null)return;
+      edited[key]=value.trim();
+    }
+    Object.assign(review,edited);
+    save();
+    render();
+    toast("Revisão atualizada.");
+  });
+
+  document.querySelectorAll("[data-review-delete]").forEach(button=>button.onclick=()=>{
+    const review=S.reviews.find(item=>item.id===button.dataset.reviewDelete);
+    if(!review||!confirm("Excluir esta revisão semanal? Esta ação não pode ser desfeita."))return;
+    S.reviews=S.reviews.filter(item=>item.id!==review.id);
+    save();
+    render();
+    toast("Revisão excluída.");
+  });
 }
 
 document.querySelectorAll("[data-go]").forEach(b=>{
@@ -569,6 +598,8 @@ function handleSignedOut(){
   clearTimeout(timer);
 
   S.user=null;
+  S.cloudConflict=null;
+  $("syncConflict").classList.add("hidden");
   load();
 
   syncAccountUI();
