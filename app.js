@@ -258,8 +258,24 @@ function render(){
       <p><b>Vitória:</b> ${esc(j.v)}</p>
       <p><b>Dificuldade:</b> ${esc(j.o)}</p>
       <p><b>Aprendizado:</b> ${esc(j.l)}</p>
+      <button type="button" class="secondary" data-journal-del="${esc(j.id)}">Excluir registro</button>
     </div>
   `).join("")||'<p class="muted tiny">Suas reflexões aparecerão aqui.</p>';
+
+  document.querySelectorAll("[data-journal-del]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.journalDel;
+    if(!S.journal.some(entry=>entry.id===id))return;
+    if(!confirm("Excluir este registro do diário? Esta ação não pode ser desfeita."))return;
+    S.journal=S.journal.filter(entry=>entry.id!==id);
+    save();
+    render();
+    toast("Registro excluído.");
+  });
+
+  const personalQuotes=S.customQuotes.filter(q=>typeof q==="string"&&q.trim());
+  $("personalCodeQuoteList").innerHTML=personalQuotes.length
+    ?personalQuotes.map(q=>`<blockquote class="personal-code-quote">“${esc(q.trim())}”</blockquote>`).join("")
+    :'<p class="muted tiny">Suas frases pessoais aparecerão aqui depois que você cadastrá-las nas configurações.</p>';
 
   $("goalList").innerHTML=S.goals.map(g=>`
     <div class="goal">
@@ -704,6 +720,7 @@ $("saveQuotes").onclick=()=>{
   S.customQuotes=[$("customQuote1").value.trim(),$("customQuote2").value.trim()];
   save();
   renderQuote();
+  render();
   toast("Frases pessoais salvas.");
 };
 
