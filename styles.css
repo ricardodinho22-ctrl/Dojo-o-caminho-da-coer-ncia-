@@ -6,3 +6,5 @@
 .check-label input{width:18px;height:18px;accent-color:var(--gold)}
 .file-import{display:grid;gap:8px;margin-top:12px;color:var(--muted);font-size:12px}
 .file-import input{font-size:11px;padding:9px}
+
+.personal-code-quote{margin:0;padding:12px 14px;border-left:3px solid var(--gold);background:#1c1f20;border-radius:0 8px 8px 0;color:#e8dfcc;font:italic 14px Georgia;line-height:1.5}.history button{margin-top:8px}
