@@ -1,5 +1,5 @@
--- DOJO 2.0 — execute no SQL Editor do Supabase.
--- O script preserva os dados existentes e adiciona os campos da versão 2.0.
+-- DOJO 2.0 — migração idempotente para o Supabase.
+-- Preserva perfis e dados existentes. Pode ser executada novamente.
 
 create table if not exists public.dojo_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -23,59 +23,58 @@ alter table public.dojo_profiles enable row level security;
 
 drop policy if exists "Users can read own dojo profile" on public.dojo_profiles;
 create policy "Users can read own dojo profile"
-  on public.dojo_profiles for select
-  using (auth.uid() = user_id);
+  on public.dojo_profiles for select to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can insert own dojo profile" on public.dojo_profiles;
 create policy "Users can insert own dojo profile"
-  on public.dojo_profiles for insert
-  with check (auth.uid() = user_id);
+  on public.dojo_profiles for insert to authenticated
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can update own dojo profile" on public.dojo_profiles;
 create policy "Users can update own dojo profile"
-  on public.dojo_profiles for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  on public.dojo_profiles for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
--- A chave pública do Supabase pode ficar no cliente. Nunca use service_role/secret no DOJO.
+revoke all privileges on table public.dojo_profiles from anon, authenticated, public;
+grant select, insert, update on table public.dojo_profiles to authenticated;
 
-
--- Garantir exclusão em cascata do perfil quando a conta Auth é excluída.
-do $
-declare
-  fk_name text;
-  user_id_attnum smallint;
+-- Preserva a FK existente quando já estiver configurada corretamente.
+do $$
 begin
-  select attnum into user_id_attnum
-  from pg_attribute
-  where attrelid = 'public.dojo_profiles'::regclass
-    and attname = 'user_id'
-    and not attisdropped;
-
-  for fk_name in
-    select conname
+  if not exists (
+    select 1
     from pg_constraint
     where conrelid = 'public.dojo_profiles'::regclass
       and contype = 'f'
-      and conkey = array[user_id_attnum]
-  loop
-    execute format('alter table public.dojo_profiles drop constraint %I', fk_name);
-  end loop;
+      and conkey = array[
+        (select attnum from pg_attribute
+         where attrelid = 'public.dojo_profiles'::regclass
+           and attname = 'user_id' and not attisdropped)
+      ]::smallint[]
+      and confrelid = 'auth.users'::regclass
+      and confdeltype = 'c'
+  ) then
+    alter table public.dojo_profiles
+      add constraint dojo_profiles_user_id_fkey
+      foreign key (user_id) references auth.users(id) on delete cascade;
+  end if;
+end $$;
 
-  alter table public.dojo_profiles
-    add constraint dojo_profiles_user_id_fkey
-    foreign key (user_id) references auth.users(id) on delete cascade;
-end $;
-
--- Controle otimista de concorrência e histórico de migrações versionadas.
 create table if not exists public.dojo_schema_migrations (
   version integer primary key,
   description text not null,
   applied_at timestamptz not null default now()
 );
-insert into public.dojo_schema_migrations(version,description)
-values
-  (2,'DOJO 2.0 profile revision and conflict control'),
-  (3,'Ensure account profile is removed with auth user')
-on conflict (version) do nothing;
 alter table public.dojo_schema_migrations enable row level security;
+revoke all privileges on table public.dojo_schema_migrations from anon, authenticated, public;
+
+insert into public.dojo_schema_migrations(version, description)
+values
+  (2, 'DOJO 2.0 profile revision and conflict control'),
+  (3, 'Ensure account profile is removed with auth user'),
+  (4, 'Harden profile RLS and Data API grants')
+on conflict (version) do nothing;
+
+-- A chave publicável pode ficar no cliente. Nunca coloque service_role/secret no app.
