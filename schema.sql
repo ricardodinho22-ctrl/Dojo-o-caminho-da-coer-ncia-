@@ -40,12 +40,41 @@ create policy "Users can update own dojo profile"
 -- A chave pública do Supabase pode ficar no cliente. Nunca use service_role/secret no DOJO.
 
 
--- Controle otimista de concorrência: cada gravação incrementa revision.
+-- Garantir exclusão em cascata do perfil quando a conta Auth é excluída.
+do $
+declare
+  fk_name text;
+  user_id_attnum smallint;
+begin
+  select attnum into user_id_attnum
+  from pg_attribute
+  where attrelid = 'public.dojo_profiles'::regclass
+    and attname = 'user_id'
+    and not attisdropped;
+
+  for fk_name in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.dojo_profiles'::regclass
+      and contype = 'f'
+      and conkey = array[user_id_attnum]
+  loop
+    execute format('alter table public.dojo_profiles drop constraint %I', fk_name);
+  end loop;
+
+  alter table public.dojo_profiles
+    add constraint dojo_profiles_user_id_fkey
+    foreign key (user_id) references auth.users(id) on delete cascade;
+end $;
+
+-- Controle otimista de concorrência e histórico de migrações versionadas.
 create table if not exists public.dojo_schema_migrations (
   version integer primary key,
   description text not null,
   applied_at timestamptz not null default now()
 );
 insert into public.dojo_schema_migrations(version,description)
-values (2,'DOJO 2.0 profile revision and conflict control')
+values
+  (2,'DOJO 2.0 profile revision and conflict control'),
+  (3,'Ensure account profile is removed with auth user')
 on conflict (version) do nothing;
