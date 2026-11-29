@@ -35,6 +35,6 @@ test("the database schema includes revision control, migration history and per-u
   assert.match(sql, /revision bigint not null default 1/i);
   assert.match(sql, /dojo_schema_migrations/i);
   assert.match(sql, /enable row level security/i);
-  assert.match(sql, /auth\\.uid\\(\\)\\)?\\s*=\\s*user_id/i);
+  assert.match(sql, /auth\.uid\(\)\)?\s*=\s*user_id/i);
   assert.match(sql, /on delete cascade/i);
 });
