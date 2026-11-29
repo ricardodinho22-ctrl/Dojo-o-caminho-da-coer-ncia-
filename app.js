@@ -66,7 +66,10 @@ const S={
   customQuotes:["",""],
   reminders:{enabled:false,morning:"07:00",night:"21:00"},
   sb:null,
-  user:null
+  user:null,
+  cloudRevision:1,
+  cloudExists:false,
+  cloudConflict:null
 };
 
 const cfgkey="dojo-v1-supabase";
@@ -442,99 +445,417 @@ function status(t){
 let timer=null;
 let syncQueue=Promise.resolve();
 
+async function fetchLatestProfile(client,userId){
+  const {data,error}=await client.from("dojo_profiles").select("*").eq("user_id",userId).maybeSingle();
+  if(error)throw error;
+  return data;
+}
+
+function profilePayload(userId,snapshot,revision){
+  const {customQuotes,...profileData}=snapshot;
+  return {user_id:userId,...profileData,custom_quotes:customQuotes,revision,updated_at:new Date().toISOString()};
+}
+
+function showSyncConflict(localSnapshot,remoteProfile){
+  S.cloudConflict={local:localSnapshot,remote:remoteProfile};
+  try{localStorage.setItem("dojo-v2-conflict-"+S.user.id,JSON.stringify(S.cloudConflict));}catch{}
+  $("syncConflict").classList.remove("hidden");
+  status("Conflito entre aparelhos: escolha qual versão preservar.");
+}
+
+function hideSyncConflict(){
+  S.cloudConflict=null;
+  $("syncConflict").classList.add("hidden");
+  if(S.user)try{localStorage.removeItem("dojo-v2-conflict-"+S.user.id);}catch{}
+}
+
 async function cloudSave(){
-  if(!S.sb||!S.user)return;
-
+  if(!S.sb||!S.user||S.cloudConflict)return;
   clearTimeout(timer);
-
   const client=S.sb;
   const userId=S.user.id;
   const snapshot=JSON.parse(JSON.stringify(getData()));
-
   timer=setTimeout(()=>{
     syncQueue=syncQueue.then(async()=>{
-      if(!S.user||S.user.id!==userId||S.sb!==client)return;
+      if(!S.user||S.user.id!==userId||S.sb!==client||S.cloudConflict)return;
       try{
-        const {customQuotes,...profileData}=snapshot;
-        const payload={user_id:userId,...profileData,custom_quotes:customQuotes,updated_at:new Date().toISOString()};
-        const {error}=await client.from("dojo_profiles").upsert(payload,{onConflict:"user_id"});
+        const nextRevision=S.cloudRevision+1;
+        const payload=profilePayload(userId,snapshot,nextRevision);
+        const result=S.cloudExists
+          ?await client.from("dojo_profiles").update(payload).eq("user_id",userId).eq("revision",S.cloudRevision).select("revision").maybeSingle()
+          :await client.from("dojo_profiles").insert(payload).select("revision").maybeSingle();
         if(!S.user||S.user.id!==userId||S.sb!==client)return;
-        if(error){
-          status("Erro de sincronização: "+error.message);
+        if(result.error){
+          status("Erro de sincronização: "+result.error.message);
           return;
         }
-        if(pendingSyncKey())localStorage.removeItem(pendingSyncKey());
-        status("Conta conectada · dados sincronizados");
+        if(!result.data){
+          const remote=await fetchLatestProfile(client,userId);
+          if(remote){
+            showSyncConflict(snapshot,remote);
+            return;
+          }
+          status("Não foi possível confirmar a gravação. Seus dados continuam salvos neste aparelho.");
+          return;
+        }
+        S.cloudRevision=result.data.revision;
+        S.cloudExists=true;
+        const current=JSON.stringify(getData());
+        if(current===JSON.stringify(snapshot)){
+          if(pendingSyncKey())localStorage.removeItem(pendingSyncKey());
+          status("Conta conectada · dados sincronizados");
+        }else{
+          cloudSave();
+        }
       }catch(e){
         if(S.user?.id===userId)status("Falha na sincronização: "+e.message);
       }
     }).catch(error=>status("Fila de sincronização: "+error.message));
-  },500);
+  },450);
 }
 
-async function loadCloud(){
+async function resolveSyncConflict(choice){
+  if(!S.user||!S.sb||!S.cloudConflict)return;
+  const userId=S.user.id;
   const client=S.sb;
-  const userId=S.user?.id;
-
-  if(!client||!userId)return;
-
-  status("Sincronizando...");
-
   try{
-    const {data,error}=await client
-      .from("dojo_profiles")
-      .select("*")
-      .eq("user_id",userId)
-      .maybeSingle();
-
-    if(!S.user||S.user.id!==userId||S.sb!==client)return;
-
-    if(error){
-      status("Erro: "+error.message);
+    if(choice==="cloud"){
+      const remote=S.cloudConflict.remote;
+      S.cloudRevision=remote.revision||1;
+      S.cloudExists=true;
+      S.habits=Array.isArray(remote.habits)?remote.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
+      S.checks=remote.checks||{};
+      S.journal=remote.journal||[];
+      S.goals=remote.goals||[];
+      S.reviews=Array.isArray(remote.reviews)?remote.reviews:[];
+      S.customQuotes=Array.isArray(remote.custom_quotes)?remote.custom_quotes:["",""];
+      S.reminders={enabled:false,morning:"07:00",night:"21:00",...(remote.reminders||{})};
+      localStorage.setItem(dataKey(),JSON.stringify(getData()));
+      if(pendingSyncKey())localStorage.removeItem(pendingSyncKey());
+      hideSyncConflict();
+      render();
+      status("Versão da nuvem carregada neste aparelho.");
       return;
     }
-
-    if(data){
-      if(pendingSyncKey()&&localStorage.getItem(pendingSyncKey())==="1"){
-        status("Há alterações locais aguardando sincronização.");
-        render();
-        cloudSave();
-        return;
-      }
-      S.habits=Array.isArray(data.habits)
-        ?data.habits
-        :defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
-
-      S.checks=data.checks||{};
-      S.journal=data.journal||[];
-      S.goals=data.goals||[];
-      S.reviews=Array.isArray(data.reviews)?data.reviews:[];
-      S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
-      S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
-
-      localStorage.setItem(dataKey(),JSON.stringify(getData()));
-
-      render();
-      startReminderChecks();
-      status("Conta conectada · dados sincronizados");
-    }else{
-      // Uma conta nova recebe apenas seus próprios dados locais ou os padrões.
-      load();
-      localStorage.setItem(dataKey(),JSON.stringify(getData()));
-
-      render();
-      startReminderChecks();
-      status("Conta conectada · preparando sincronização");
-
-      cloudSave();
+    const remote=await fetchLatestProfile(client,userId);
+    if(!remote)throw new Error("O perfil remoto não foi encontrado.");
+    const localSnapshot=JSON.parse(JSON.stringify(getData()));
+    const nextRevision=(remote.revision||1)+1;
+    const {data,error}=await client.from("dojo_profiles")
+      .update(profilePayload(userId,localSnapshot,nextRevision))
+      .eq("user_id",userId).eq("revision",remote.revision||1)
+      .select("revision").maybeSingle();
+    if(error)throw error;
+    if(!data){
+      const latest=await fetchLatestProfile(client,userId);
+      if(latest)showSyncConflict(localSnapshot,latest);
+      throw new Error("Houve outra alteração durante a resolução. Revise novamente.");
     }
-  }catch(e){
-    if(S.user?.id===userId){
-      status("Falha na conexão: "+e.message);
-    }
+    S.cloudRevision=data.revision;
+    S.cloudExists=true;
+    if(pendingSyncKey())localStorage.removeItem(pendingSyncKey());
+    hideSyncConflict();
+    status("Dados deste aparelho enviados para a nuvem.");
+  }catch(error){
+    status("Não foi possível resolver o conflito: "+error.message);
   }
 }
 
+$("keepLocalVersion").onclick=()=>resolveSyncConflict("local");
+$("useCloudVersion").onclick=()=>resolveSyncConflict("cloud");
+
+function handleSignedOut(){
+  clearTimeout(timer);
+
+  S.user=null;
+  load();
+
+  syncAccountUI();
+  render();
+  status("Sessão encerrada · modo offline");
+}
+
+function handleSignedIn(user){
+  if(!user)return;
+
+  const previousUserId=S.user?.id||null;
+  if(previousUserId===user.id)return;
+
+  clearTimeout(timer);
+
+  S.user=user;
+  load();
+
+  syncAccountUI();
+  render();
+
+  setTimeout(()=>loadCloud(),0);
+}
+
+async function initCloud(){
+  status("Conectando à nuvem...");
+
+  try{
+    const c=config();
+    const supabaseModule=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+    createClient=supabaseModule.createClient;
+    S.sb=createClient(c.url,c.key);
+
+    const {data,error}=await S.sb.auth.getSession();
+    if(error)throw error;
+
+    S.user=data.session?.user||null;
+
+    S.sb.auth.onAuthStateChange((event,session)=>{
+      if(event==="PASSWORD_RECOVERY"){
+        const nextPassword=prompt("Digite sua nova senha (mínimo de 6 caracteres):");
+        if(nextPassword&&nextPassword.length>=6){
+          setTimeout(async()=>{
+            const {error:passwordError}=await S.sb.auth.updateUser({password:nextPassword});
+            toast(passwordError?"Não foi possível atualizar a senha: "+passwordError.message:"Senha atualizada com sucesso.");
+          },0);
+        }else{
+          toast("A nova senha precisa ter pelo menos 6 caracteres.");
+        }
+        return;
+      }
+      if(event==="SIGNED_OUT"){
+        handleSignedOut();
+        return;
+      }
+
+      if(session?.user){
+        handleSignedIn(session.user);
+      }
+    });
+
+    syncAccountUI();
+    load();
+    render();
+
+    if(S.user){
+      await loadCloud();
+    }else{
+      status("Nuvem pronta · entre ou crie sua conta");
+    }
+  }catch(e){
+    S.user=null;
+    S.sb=null;
+
+    syncAccountUI();
+    load();
+    render();
+
+    status("Falha na conexão: "+e.message);
+  }
+}
+
+$("configForm").onsubmit=e=>{
+  e.preventDefault();
+
+  if(!isAdmin()){
+    toast("Acesso restrito ao administrador.");
+    return;
+  }
+
+  const url=$("sbUrl").value.trim();
+  const key=$("sbKey").value.trim();
+
+  if(!url||!key){
+    $("configMsg").textContent="Preencha URL e chave pública.";
+    return;
+  }
+
+  localStorage.setItem(cfgkey,JSON.stringify({url,key}));
+  $("configMsg").textContent="Configuração salva. Reconectando...";
+  location.reload();
+};
+
+$("authForm").onsubmit=async e=>{
+  e.preventDefault();
+
+  if(!S.sb)return toast("Não foi possível conectar à nuvem.");
+
+  const {error}=await S.sb.auth.signInWithPassword({
+    email:$("email").value.trim(),
+    password:$("password").value
+  });
+
+  if(error){
+    toast(error.message);
+  }else{
+    toast("Login realizado.");
+  }
+};
+
+$("forgotPassword").onclick=async()=>{
+  if(!S.sb)return toast("Não foi possível conectar à nuvem.");
+  const email=$("email").value.trim();
+  if(!email)return toast("Informe seu e-mail para receber o link de recuperação.");
+  const {error}=await S.sb.auth.resetPasswordForEmail(email,{redirectTo:location.href});
+  toast(error?"Erro: "+error.message:"Se o e-mail estiver cadastrado, enviaremos um link de recuperação.");
+};
+
+$("signup").onclick=async()=>{
+  if(!S.sb)return toast("Não foi possível conectar à nuvem.");
+
+  const email=$("email").value.trim();
+  const password=$("password").value;
+
+  if(!email||!password){
+    toast("Preencha e-mail e senha.");
+    return;
+  }
+
+  const {data,error}=await S.sb.auth.signUp({
+    email,
+    password
+  });
+
+  if(error){
+    toast(error.message);
+  }else if(data.session){
+    toast("Conta criada com sucesso!");
+  }else{
+    toast("Conta criada! Verifique seu e-mail para confirmar.");
+  }
+};
+
+$("logout").onclick=async()=>{
+  if(!S.sb)return;
+
+  const {error}=await S.sb.auth.signOut();
+
+  if(error){
+    toast("Erro ao sair: "+error.message);
+    return;
+  }
+
+  handleSignedOut();
+  toast("Você saiu da sua conta.");
+};
+
+$("saveQuotes").onclick=()=>{
+  S.customQuotes=[$("customQuote1").value.trim(),$("customQuote2").value.trim()];
+  save();
+  renderQuote();
+  render();
+  toast("Frases pessoais salvas.");
+};
+
+$("saveReminders").onclick=async()=>{
+  S.reminders={
+    enabled:$("remindersEnabled").checked,
+    morning:$("morningReminder").value||"07:00",
+    night:$("nightReminder").value||"21:00"
+  };
+  if(S.reminders.enabled&&"Notification"in window&&Notification.permission==="default"){
+    try{await Notification.requestPermission();}catch{}
+  }
+  save();
+  startReminderChecks();
+  toast("Lembretes atualizados.");
+};
+
+let pomodoroSeconds=300;
+let pomodoroInterval=null;
+function renderPomodoro(){
+  const mm=String(Math.floor(pomodoroSeconds/60)).padStart(2,"0");
+  const ss=String(pomodoroSeconds%60).padStart(2,"0");
+  $("pomodoroDisplay").textContent=mm+":"+ss;
+}
+$("pomodoroStart").onclick=()=>{
+  if(pomodoroInterval)return;
+  $("pomodoroStatus").textContent="Cinco minutos dedicados ao próximo passo.";
+  $("pomodoroStart").textContent="Em andamento";
+  pomodoroInterval=setInterval(()=>{
+    pomodoroSeconds=Math.max(0,pomodoroSeconds-1);
+    renderPomodoro();
+    if(pomodoroSeconds===0){
+      clearInterval(pomodoroInterval);
+      pomodoroInterval=null;
+      $("pomodoroStart").textContent="Começar de novo";
+      $("pomodoroStatus").textContent="Você começou. Esse já é um passo de coerência.";
+      toast("Desafio concluído. Bom trabalho!");
+    }
+  },1000);
+};
+$("pomodoroReset").onclick=()=>{
+  clearInterval(pomodoroInterval);
+  pomodoroInterval=null;
+  pomodoroSeconds=300;
+  $("pomodoroStart").textContent="Começar";
+  $("pomodoroStatus").textContent="Pronto quando você estiver.";
+  renderPomodoro();
+};
+renderPomodoro();
+
+$("importBackup").onchange=async(event)=>{
+  const file=event.target.files?.[0];
+  if(!file)return;
+  try{
+    const imported=JSON.parse(await file.text());
+    if(!imported||!Array.isArray(imported.habits)||typeof imported.checks!=="object"||!Array.isArray(imported.journal)||!Array.isArray(imported.goals)||!Array.isArray(imported.reviews)){
+      throw new Error("Formato de backup inválido.");
+    }
+    if(!confirm("Restaurar este backup vai substituir os dados atuais desta conta/aparelho. Deseja continuar?"))return;
+    S.habits=imported.habits;
+    S.checks=imported.checks||{};
+    S.journal=imported.journal;
+    S.goals=imported.goals;
+    S.reviews=imported.reviews;
+    S.customQuotes=Array.isArray(imported.customQuotes)?imported.customQuotes:["",""];
+    S.reminders=imported.reminders||{enabled:false,morning:"07:00",night:"21:00"};
+    if(save()){render();toast("Backup restaurado.");}
+  }catch(error){toast("Não foi possível restaurar: "+error.message);}
+  finally{event.target.value="";}
+};
+
+let reminderInterval=null;
+function startReminderChecks(){
+  clearInterval(reminderInterval);
+  if(!S.reminders.enabled)return;
+  const check=()=>{
+    const now=new Date();
+    const hhmm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+    const key="dojo-reminder-"+today()+"-"+hhmm;
+    const sent=localStorage.getItem(key);
+    let message="";
+    if(hhmm===S.reminders.morning)message="Princípio do dia: "+$("dailyQuoteText").textContent;
+    if(hhmm===S.reminders.night)message="Reserve alguns minutos para sua reflexão diária.";
+    if(message&&!sent){
+      if("Notification"in window&&Notification.permission==="granted"){
+        new Notification("DOJO — Caminho da Coerência",{body:message,icon:"./icon.svg"});
+      }else{
+        toast(message);
+      }
+      localStorage.setItem(key,"1");
+    }
+  };
+  check();
+  reminderInterval=setInterval(check,30000);
+}
+
+initCloud();
+startReminderChecks();
+
+if("serviceWorker"in navigator){
+  addEventListener("load",async()=>{
+    try{
+      const registration=await navigator.serviceWorker.register("./sw.js");
+      registration.update();
+      registration.addEventListener("updatefound",()=>{
+        const worker=registration.installing;
+        worker?.addEventListener("statechange",()=>{
+          if(worker.state==="installed"&&navigator.serviceWorker.controller){
+            toast("Atualização do DOJO disponível. Feche e abra o aplicativo.");
+          }
+        });
+      });
+    }catch(error){console.warn("DOJO service worker:",error);}
+  });
+}
+      
 function handleSignedOut(){
   clearTimeout(timer);
 
