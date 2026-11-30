@@ -1,9 +1,9 @@
-# DOJO — Caminho da Coerência · Versão 2.0
+# DOJO — Caminho da Coerência · Desenvolvimento 2.1
 
 Aplicativo web instalável (PWA) para registrar compromissos, refletir sobre escolhas e acompanhar a própria evolução. O princípio central é coerência entre pensamento, palavra e ação — sem ranking e sem exigência de perfeição.
 
 ## Recursos da versão 2.0
-- Painel diário com hábitos padrão e compromissos personalizados.
+- Painel diário com hábitos padrão, compromissos personalizados e missão diária com check-in, investigação de obstáculos, adaptação e reagendamento.
 - Histórico de marcações e sequência de coerência (dias com ao menos uma ação).
 - Marcos de sequência em 3, 7, 15 e 30 dias.
 - Diário pessoal, metas e revisão semanal com perguntas abrangentes.
@@ -11,7 +11,7 @@ Aplicativo web instalável (PWA) para registrar compromissos, refletir sobre esc
 - 366 reflexões originais, uma por dia do ano (inclui 29 de fevereiro), e dois espaços para frases pessoais no Código.
 - Lembretes de manhã e à noite enquanto o aplicativo estiver aberto.
 - Login por e-mail/senha, recuperação de senha, sincronização opcional e detecção de conflitos entre aparelhos por revisão otimista.
-- Armazenamento local, funcionamento básico offline e exportação/restauração JSON.
+- Armazenamento local, funcionamento básico offline e exportação/restauração JSON (backup v3, compatível com versões anteriores).
 - PWA com atualização de cache versionada, telas iniciais de privacidade e termos e recursos básicos de acessibilidade.
 
 ## Publicar e instalar
