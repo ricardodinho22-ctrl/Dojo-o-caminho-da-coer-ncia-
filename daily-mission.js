@@ -18,6 +18,7 @@ const REASON_SET = new Set(MISSION_REASONS);
 const clean = (value, max) => String(value ?? "").trim().slice(0, max);
 const stamp = (value) => value || new Date().toISOString();
 const clone = (value) => structuredClone(value);
+const validDate = (value) => {\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;\n  const [year, month, day] = value.split("-").map(Number);\n  const date = new Date(Date.UTC(year, month - 1, day));\n  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;\n};
 
 function requireMission(mission) {
   if (!mission || typeof mission !== "object" || !mission.id || !STATUS.has(mission.status)) {
@@ -113,5 +114,5 @@ export function getMissionForDate(missions, date) {
 
 export function putMissionForDate(missions, mission) {
   requireMission(mission);
-  return { ...(missions && typeof missions === "object" && !Array.isArray(missions) ? missions : {}), [mission.date]: clone(mission) };
+  const next = { ...(missions && typeof missions === "object" && !Array.isArray(missions) ? missions : {}) };\n  for (const [date, existing] of Object.entries(next)) {\n    if (existing?.id === mission.id && date !== mission.date) delete next[date];\n  }\n  next[mission.date] = clone(mission);\n  return next;
 }
