@@ -42,9 +42,9 @@ Arquivos revisados: `index.html`, `app.js`, `styles.css`, `reflections.js`, `sch
 - [x] Modelar criação de missão com data, título, ação concreta e vínculo opcional com objetivo.
 - [x] Modelar check-ins, investigação de obstáculos, adaptação, reagendamento e fechamento.
 - [x] Adicionar testes automatizados para transições e preservação imutável do registro original.
-- [ ] Integrar o módulo à interface.
+- [x] Integrar o módulo à interface da tela Hoje com criação, check-in, conclusão e investigação/adaptação.
 - [ ] Integrar missões ao armazenamento local, backup e sincronização.
-- [ ] Criar e aplicar migração Supabase para persistir missões.
+- [x] Preparar migração Supabase para persistir missões (aplicação técnica pendente).
 - [ ] Testar o fluxo completo no navegador e em duas sessões.
 
 ## Modelo funcional da missão
@@ -115,3 +115,14 @@ Não lançar com falhas críticas, perda de dados, problemas de isolamento entre
 - Definir responsável legal e canal real de suporte/privacidade.
 - Revisar Política de Privacidade, Termos e procedimentos LGPD.
 - Verificar proteção contra senhas vazadas no Supabase e disponibilidade no plano.
+
+
+## Atualização de integração — 29/11/2026
+- A missão diária será exibida na tela Hoje.
+- Criação com título, ação concreta e vínculo opcional com meta.
+- Check-in de progresso e conclusão.
+- Investigação de obstáculo, contexto, próximo passo e data ajustada.
+- Persistência local, sincronização por perfil e backup formato 3.
+- Backups antigos continuam aceitos; ao restaurá-los, missões começam vazias.
+- Service worker atualizado para armazenar o novo módulo.
+- Aplicação da migration e testes integrados ainda precisam ser confirmados antes de declarar a entrega validada.
