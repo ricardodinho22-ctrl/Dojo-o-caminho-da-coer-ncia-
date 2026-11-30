@@ -26,7 +26,7 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
 
 test("the service worker caches the app's required static modules and legal pages", async () => {
   const sw = await read("../sw.js");
-  for (const path of ["./index.html", "./app.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
+  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
     assert.ok(sw.includes(path), `missing from service worker cache list: ${path}`);
   }
 });
@@ -92,4 +92,30 @@ test("daily mission map preserves separate dates and returns the selected missio
   const movedMap = putMissionForDate(map, moved);
   assert.equal(getMissionForDate(movedMap, "2026-11-29"), null, "rescheduling must not leave a duplicate on the old date");
   assert.equal(getMissionForDate(movedMap, "2026-11-30").id, "mission-3");
+});
+
+test("daily mission UI is present and exposes the investigate-and-adapt flow", async () => {
+  const html = await read("../index.html");
+  const app = await read("../app.js");
+  assert.match(html, /id="dailyMissionPanel"/);
+  for (const copy of ["MISSÃO DO DIA", "Não consegui como planejei", "Vamos entender, não julgar.", "Qual é um próximo passo possível?"]) {
+    assert.ok(app.includes(copy), "missing mission experience copy: " + copy);
+  }
+  assert.match(app, /dailyMissions:S\.dailyMissions/);
+  assert.match(app, /daily_missions:dailyMissions/);
+});
+
+test("schema persists daily missions and preserves per-user access policies", async () => {
+  const sql = await read("../schema.sql");
+  assert.match(sql, /daily_missions jsonb not null default '\{\}'::jsonb/i);
+  assert.match(sql, /add column if not exists daily_missions/i);
+  assert.match(sql, /on delete cascade/i);
+  assert.match(sql, /auth\.uid\(\)\)?\s*=\s*user_id/i);
+});
+
+test("backup v3 includes daily missions and accepts previous formats", async () => {
+  const app = await read("../app.js");
+  assert.match(app, /formatVersion:3/);
+  assert.match(app, /dailyMissions:S\.dailyMissions/);
+  assert.match(app, /\[undefined,1,2,3\]/);
 });
