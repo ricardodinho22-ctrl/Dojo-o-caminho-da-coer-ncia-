@@ -235,7 +235,7 @@ function renderDailyMission(){
     '<p class="tiny muted">'+checkIns.length+' check-in(s) · '+obstacles.length+' dificuldade(s) investigada(s) · '+adaptations.length+' ajuste(s)</p>',
     closed? '<div class="mission-closing"><b>'+(mission.closing.completed?"Você cumpriu o que assumiu.":"Você encerrou o dia e registrou o que aconteceu.")+'</b>'+(mission.closing.result?"<p>"+esc(mission.closing.result)+"</p>":"")+(mission.closing.learning?"<p><b>Aprendizado:</b> "+esc(mission.closing.learning)+"</p>":"")+(mission.closing.nextStep?"<p><b>Próximo passo:</b> "+esc(mission.closing.nextStep)+"</p>":"")+"</div>" :
     '<div class="buttons mission-actions"><button type="button" class="primary" id="missionProgress">Dei um passo</button><button type="button" class="secondary" id="missionComplete">Concluí</button></div>',
-    '<button type="button" class="link" id="missionDifficulty">Não consegui como planejei</button>',
+    closed? "": '<button type="button" class="link" id="missionDifficulty">Não consegui como planejei</button>',
     '<form id="missionAdaptForm" class="stack mission-adapt hidden"><h3>Vamos entender, não julgar.</h3><p class="muted tiny">O que dificultou sua missão? Escolha o que mais se aproxima. Depois, defina um próximo passo possível.</p>',
     '<label>O que aconteceu?<select name="reason" required><option value="">Selecione um motivo</option>'+reasonOptions+'</select></label>',
     '<label>Conte um pouco mais (opcional)<textarea name="details" rows="2" maxlength="1000" placeholder="O que aconteceu na prática?"></textarea></label>',
