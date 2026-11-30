@@ -254,6 +254,8 @@ function renderDailyMission(){
     event.preventDefault();const form=new FormData(event.currentTarget);
     try{
       const nextDate=form.get("date");
+      const alreadyScheduled=getMissionForDate(S.dailyMissions,nextDate);
+      if(nextDate>today()&&alreadyScheduled&&alreadyScheduled.id!==mission.id)throw new Error("Já existe uma missão agendada para essa data. Escolha outra data.");
       const investigated=investigateMission(mission,{reason:form.get("reason"),details:form.get("details")});
       const adapted=adaptMission(investigated,{action:form.get("action"),date:today()});
       const closedMission=closeDailyMission(adapted,{completed:false,result:"A missão precisou ser ajustada.",learning:form.get("details")||"Identifiquei um obstáculo e ajustei minha estratégia.",nextStep:form.get("action")});
