@@ -17,6 +17,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check daily-mission.js
           node --check reflections.js
           node --check sw.js
       - name: Run project tests
