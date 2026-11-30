@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dailyQuotes } from "../reflections.js";
+import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate } from "../daily-mission.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -37,4 +38,53 @@ test("the database schema includes revision control, migration history and per-u
   assert.match(sql, /enable row level security/i);
   assert.match(sql, /auth\.uid\(\)\)?\s*=\s*user_id/i);
   assert.match(sql, /on delete cascade/i);
+});
+
+
+test("daily mission model creates a concrete, date-bound mission", async () => {
+  const mission = createDailyMission({
+    id: "mission-1",
+    date: "2026-11-29",
+    title: "Estudar guitarra",
+    action: "Praticar escalas por 20 minutos",
+    goalId: "goal-1",
+    now: "2026-11-29T08:00:00.000Z"
+  });
+  assert.equal(mission.status, "planned");
+  assert.equal(mission.action, "Praticar escalas por 20 minutos");
+  assert.equal(mission.goalId, "goal-1");
+  assert.deepEqual(mission.checkIns, []);
+  assert.throws(() => createDailyMission({ id: "bad", date: "29/11/2026", title: "X", action: "Y" }), /data válida/);
+  assert.throws(() => createDailyMission({ id: "bad", date: "2026-11-29", title: "", action: "Y" }), /nome à missão/);
+});
+
+test("daily mission supports check-ins, investigation, adaptation and closure", () => {
+  const initial = createDailyMission({ id: "mission-2", date: "2026-11-29", title: "Estudar", action: "Estudar 30 minutos" });
+  const started = addMissionCheckIn(initial, { kind: "started", note: "Comecei", now: "2026-11-29T09:00:00.000Z" });
+  assert.equal(started.status, "in_progress");
+  assert.equal(initial.checkIns.length, 0, "transitions must not mutate the original mission");
+
+  const blocked = investigateMission(started, { reason: "lack_of_time", details: "O trabalho se estendeu." });
+  assert.equal(blocked.status, "blocked");
+  assert.equal(blocked.obstacles[0].reason, "lack_of_time");
+
+  const adapted = adaptMission(blocked, { action: "Praticar por 10 minutos", date: "2026-11-29" });
+  assert.equal(adapted.status, "adapted");
+  assert.equal(adapted.action, "Praticar por 10 minutos");
+  assert.equal(adapted.adaptations.length, 1);
+
+  const rescheduled = adaptMission(adapted, { action: "Praticar por 15 minutos", date: "2026-11-30" });
+  assert.equal(rescheduled.status, "rescheduled");
+  assert.equal(rescheduled.date, "2026-11-30");
+
+  const closed = closeDailyMission(rescheduled, { completed: false, result: "Não consegui", learning: "Preciso proteger o horário", nextStep: "Praticar após o café" });
+  assert.equal(closed.status, "not_completed");
+  assert.equal(closed.closing.nextStep, "Praticar após o café");
+});
+
+test("daily mission map preserves separate dates and returns the selected mission", () => {
+  const mission = createDailyMission({ id: "mission-3", date: "2026-11-29", title: "Caminhar", action: "Caminhar 15 minutos" });
+  const map = putMissionForDate({}, mission);
+  assert.equal(getMissionForDate(map, "2026-11-29").id, "mission-3");
+  assert.equal(getMissionForDate(map, "2026-11-30"), null);
 });
