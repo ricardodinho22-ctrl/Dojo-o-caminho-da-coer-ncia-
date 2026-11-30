@@ -1,5 +1,6 @@
 
 import { dailyQuotes } from "./reflections.js";
+import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
 
 let createClient=null;
 
@@ -63,6 +64,7 @@ const S={
   journal:[],
   goals:[],
   reviews:[],
+  dailyMissions:{},
   customQuotes:["",""],
   reminders:{enabled:false,morning:"07:00",night:"21:00"},
   sb:null,
@@ -92,6 +94,7 @@ function getData(){
     journal:S.journal,
     goals:S.goals,
     reviews:S.reviews,
+    dailyMissions:S.dailyMissions,
     customQuotes:S.customQuotes,
     reminders:S.reminders
   };
@@ -109,6 +112,7 @@ function load(){
     S.journal=d.journal||[];
     S.goals=d.goals||[];
     S.reviews=Array.isArray(d.reviews)?d.reviews:[];
+    S.dailyMissions=d.dailyMissions&&typeof d.dailyMissions==="object"&&!Array.isArray(d.dailyMissions)?d.dailyMissions:{};
     S.customQuotes=Array.isArray(d.customQuotes)?d.customQuotes:["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00",...(d.reminders||{})};
   }catch{
@@ -117,6 +121,7 @@ function load(){
     S.journal=[];
     S.goals=[];
     S.reviews=[];
+    S.dailyMissions={};
     S.customQuotes=["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00"};
   }
@@ -190,6 +195,71 @@ function syncAccountUI(){
   }
 }
 
+function renderDailyMission(){
+  const host=$("dailyMissionPanel");
+  if(!host)return;
+  const mission=getMissionForDate(S.dailyMissions,today());
+  const goals=S.goals.filter(goal=>!goal.done);
+  const options=goals.map(goal=>"<option value=\""+esc(goal.id)+"\">"+esc(goal.title)+"</option>").join("");
+  if(!mission){
+    host.innerHTML=[
+      '<div class="mission-empty"><small class="gold">MISSÃO DO DIA</small><h2>Qual atitude merece sua atenção hoje?</h2>',
+      '<p class="muted tiny">Escolha uma ação importante e possível. Não precisa ser grande; precisa ser concreta.</p>',
+      '<form id="dailyMissionCreate" class="stack">',
+      '<label>Nome da missão<input name="title" maxlength="100" required placeholder="Ex.: cuidar da minha saúde"></label>',
+      '<label>Próximo passo concreto<textarea name="action" rows="2" maxlength="240" required placeholder="Ex.: caminhar por 20 minutos depois do almoço"></textarea></label>',
+      '<label>Vincular a uma meta (opcional)<select name="goalId"><option value="">Sem vínculo com uma meta</option>'+options+'</select></label>',
+      '<button class="primary" type="submit">Assumir missão de hoje</button></form></div>'
+    ].join("");
+    $("dailyMissionCreate").onsubmit=event=>{
+      event.preventDefault();
+      const form=new FormData(event.currentTarget);
+      try{
+        const created=createDailyMission({date:today(),title:form.get("title"),action:form.get("action"),goalId:form.get("goalId")||null});
+        S.dailyMissions=putMissionForDate(S.dailyMissions,created);
+        save();render();toast("Missão assumida. Um passo de cada vez.");
+      }catch(error){toast(error.message);}
+    };
+    return;
+  }
+  const labels={planned:"Planejada",in_progress:"Em andamento",blocked:"Precisando de ajuste",adapted:"Adaptada",rescheduled:"Reagendada",completed:"Concluída",not_completed:"Não concluída"};
+  const reasons={lack_of_time:"Faltou tempo",low_energy:"Pouca energia ou cansaço",procrastination:"Procrastinação ou distração",difficulty_starting:"Dificuldade para começar",poor_planning:"Planejamento pouco realista",unexpected_event:"Imprevisto",changed_priority:"A prioridade mudou",other:"Outro motivo"};
+  const closed=!!mission.closing;
+  const checkIns=mission.checkIns||[], obstacles=mission.obstacles||[], adaptations=mission.adaptations||[];
+  const reasonOptions=MISSION_REASONS.map(reason=>"<option value=\""+reason+"\">"+reasons[reason]+"</option>").join("");
+  const goal=S.goals.find(item=>item.id===mission.goalId);
+  host.innerHTML=[
+    '<div class="mission-card"><div class="row"><small class="gold">MISSÃO DO DIA</small><span class="mission-status">'+(labels[mission.status]||"Em andamento")+'</span></div>',
+    "<h2>"+esc(mission.title)+"</h2><p class=\"mission-action\">"+esc(mission.action)+"</p>",
+    goal?"<small class=\"muted\">Meta: "+esc(goal.title)+"</small>":"",
+    '<p class="tiny muted">'+checkIns.length+' check-in(s) · '+obstacles.length+' dificuldade(s) investigada(s) · '+adaptations.length+' ajuste(s)</p>',
+    closed? '<div class="mission-closing"><b>'+(mission.closing.completed?"Você cumpriu o que assumiu.":"Você encerrou o dia e registrou o que aconteceu.")+'</b>'+(mission.closing.result?"<p>"+esc(mission.closing.result)+"</p>":"")+(mission.closing.learning?"<p><b>Aprendizado:</b> "+esc(mission.closing.learning)+"</p>":"")+(mission.closing.nextStep?"<p><b>Próximo passo:</b> "+esc(mission.closing.nextStep)+"</p>":"")+"</div>" :
+    '<div class="buttons mission-actions"><button type="button" class="primary" id="missionProgress">Dei um passo</button><button type="button" class="secondary" id="missionComplete">Concluí</button></div>',
+    '<button type="button" class="link" id="missionDifficulty">Não consegui como planejei</button>',
+    '<form id="missionAdaptForm" class="stack mission-adapt hidden"><h3>Vamos entender, não julgar.</h3><p class="muted tiny">O que dificultou sua missão? Escolha o que mais se aproxima. Depois, defina um próximo passo possível.</p>',
+    '<label>O que aconteceu?<select name="reason" required><option value="">Selecione um motivo</option>'+reasonOptions+'</select></label>',
+    '<label>Conte um pouco mais (opcional)<textarea name="details" rows="2" maxlength="1000" placeholder="O que aconteceu na prática?"></textarea></label>',
+    '<label>Qual é um próximo passo possível?<textarea name="action" rows="2" maxlength="240" required placeholder="Reduza, simplifique ou mude a abordagem..."></textarea></label>',
+    '<label>Quando pretende fazer?<input name="date" type="date" min="'+today()+'" value="'+today()+'" required></label>',
+    '<div class="buttons"><button type="submit" class="primary">Salvar ajuste</button><button type="button" class="secondary" id="missionCancelAdapt">Voltar</button></div></form>',
+    obstacles.length? '<div class="mission-history"><b>O que já foi identificado</b>'+obstacles.map(item=>"<p>"+(reasons[item.reason]||"Dificuldade")+" · "+esc(item.details||"Sem detalhes adicionais")+"</p>").join("")+"</div>" : "",
+    '</div>'
+  ].join("");
+  if(closed)return;
+  $("missionProgress").onclick=()=>{S.dailyMissions=putMissionForDate(S.dailyMissions,addMissionCheckIn(mission,{kind:"progress"}));save();render();toast("Progresso registrado.");};
+  $("missionComplete").onclick=()=>{const checked=addMissionCheckIn(mission,{kind:"completed"});S.dailyMissions=putMissionForDate(S.dailyMissions,closeDailyMission(checked,{completed:true,result:"Missão concluída."}));save();render();toast("Missão concluída. Oss!");};
+  $("missionDifficulty").onclick=()=>{$("missionAdaptForm").classList.remove("hidden");$("missionDifficulty").classList.add("hidden");};
+  $("missionCancelAdapt").onclick=()=>{$("missionAdaptForm").classList.add("hidden");$("missionDifficulty").classList.remove("hidden");};
+  $("missionAdaptForm").onsubmit=event=>{
+    event.preventDefault();const form=new FormData(event.currentTarget);
+    try{
+      const investigated=investigateMission(mission,{reason:form.get("reason"),details:form.get("details")});
+      const adapted=adaptMission(investigated,{action:form.get("action"),date:form.get("date")});
+      const closedMission=closeDailyMission(adapted,{completed:false,result:"A missão precisou ser ajustada.",learning:form.get("details")||"Identifiquei um obstáculo e ajustei minha estratégia.",nextStep:form.get("action")});
+      S.dailyMissions=putMissionForDate(S.dailyMissions,closedMission);save();render();toast("Ajuste registrado. Retomar também é coerência.");
+    }catch(error){toast(error.message);}
+  };
+}
 function render(){
   const active=S.habits;
 
@@ -243,6 +313,7 @@ function render(){
   $("weekDays").textContent=days;
 
   renderStreak();
+  renderDailyMission();
   renderQuote();
   renderPersonalSettings();
 
@@ -438,13 +509,14 @@ $("reviewForm").onsubmit=e=>{
 $("export").onclick=()=>{
   const blob=new Blob([
     JSON.stringify({
-      formatVersion:2,
+      formatVersion:3,
       exportedAt:new Date().toISOString(),
       habits:S.habits,
       checks:S.checks,
       journal:S.journal,
       goals:S.goals,
       reviews:S.reviews,
+      dailyMissions:S.dailyMissions,
       customQuotes:S.customQuotes,
       reminders:S.reminders
     },null,2)
@@ -483,8 +555,8 @@ async function fetchLatestProfile(client,userId){
 }
 
 function profilePayload(userId,snapshot,revision){
-  const {customQuotes,...profileData}=snapshot;
-  return {user_id:userId,...profileData,custom_quotes:customQuotes,revision,updated_at:new Date().toISOString()};
+  const {customQuotes,dailyMissions,...profileData}=snapshot;
+  return {user_id:userId,...profileData,daily_missions:dailyMissions||{},custom_quotes:customQuotes,revision,updated_at:new Date().toISOString()};
 }
 
 function showSyncConflict(localSnapshot,remoteProfile){
@@ -565,6 +637,7 @@ async function resolveSyncConflict(choice){
       S.journal=remote.journal||[];
       S.goals=remote.goals||[];
       S.reviews=Array.isArray(remote.reviews)?remote.reviews:[];
+      S.dailyMissions=remote.daily_missions&&typeof remote.daily_missions==="object"&&!Array.isArray(remote.daily_missions)?remote.daily_missions:{};
       S.customQuotes=Array.isArray(remote.custom_quotes)?remote.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(remote.reminders||{})};
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
@@ -622,6 +695,7 @@ async function loadCloud(){
       S.journal=Array.isArray(data.journal)?data.journal:[];
       S.goals=Array.isArray(data.goals)?data.goals:[];
       S.reviews=Array.isArray(data.reviews)?data.reviews:[];
+      S.dailyMissions=data.daily_missions&&typeof data.daily_missions==="object"&&!Array.isArray(data.daily_missions)?data.daily_missions:{};
       S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
@@ -899,7 +973,7 @@ $("importBackup").onchange=async(event)=>{
   try{
     if(file.size>10*1024*1024)throw new Error("O backup ultrapassa o limite de 10 MB.");
     const imported=JSON.parse(await file.text());
-    if(!imported||![undefined,1,2].includes(imported.formatVersion)||!Array.isArray(imported.habits)||!imported.checks||typeof imported.checks!=="object"||Array.isArray(imported.checks)||!Array.isArray(imported.journal)||!Array.isArray(imported.goals)||!Array.isArray(imported.reviews)){
+    if(!imported||![undefined,1,2,3].includes(imported.formatVersion)||!Array.isArray(imported.habits)||!imported.checks||typeof imported.checks!=="object"||Array.isArray(imported.checks)||!Array.isArray(imported.journal)||!Array.isArray(imported.goals)||!Array.isArray(imported.reviews)){
       throw new Error("Formato de backup inválido.");
     }
     if(!confirm("Restaurar este backup vai substituir os dados atuais desta conta/aparelho. Deseja continuar?"))return;
@@ -908,6 +982,7 @@ $("importBackup").onchange=async(event)=>{
     S.journal=imported.journal;
     S.goals=imported.goals;
     S.reviews=imported.reviews;
+    S.dailyMissions=imported.dailyMissions&&typeof imported.dailyMissions==="object"&&!Array.isArray(imported.dailyMissions)?imported.dailyMissions:{};
     S.customQuotes=Array.isArray(imported.customQuotes)?imported.customQuotes:["",""];
     S.reminders=imported.reminders||{enabled:false,morning:"07:00",night:"21:00"};
     if(save()){render();toast("Backup restaurado.");}
