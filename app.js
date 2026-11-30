@@ -253,10 +253,17 @@ function renderDailyMission(){
   $("missionAdaptForm").onsubmit=event=>{
     event.preventDefault();const form=new FormData(event.currentTarget);
     try{
+      const nextDate=form.get("date");
       const investigated=investigateMission(mission,{reason:form.get("reason"),details:form.get("details")});
-      const adapted=adaptMission(investigated,{action:form.get("action"),date:form.get("date")});
+      const adapted=adaptMission(investigated,{action:form.get("action"),date:today()});
       const closedMission=closeDailyMission(adapted,{completed:false,result:"A missão precisou ser ajustada.",learning:form.get("details")||"Identifiquei um obstáculo e ajustei minha estratégia.",nextStep:form.get("action")});
-      S.dailyMissions=putMissionForDate(S.dailyMissions,closedMission);save();render();toast("Ajuste registrado. Retomar também é coerência.");
+      S.dailyMissions=putMissionForDate(S.dailyMissions,closedMission);
+      if(nextDate>today()){
+        const followUp=createDailyMission({date:nextDate,title:mission.title,action:form.get("action"),goalId:mission.goalId});
+        followUp.adaptations.push({type:"follow_up",at:new Date().toISOString(),previousMissionId:mission.id,reason:form.get("reason")});
+        S.dailyMissions=putMissionForDate(S.dailyMissions,followUp);
+      }
+      save();render();toast(nextDate>today()?"Missão de hoje encerrada e novo passo agendado.":"Ajuste registrado. Retomar também é coerência.");
     }catch(error){toast(error.message);}
   };
 }
