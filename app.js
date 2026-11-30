@@ -228,12 +228,15 @@ function renderDailyMission(){
   const checkIns=mission.checkIns||[], obstacles=mission.obstacles||[], adaptations=mission.adaptations||[];
   const reasonOptions=MISSION_REASONS.map(reason=>"<option value=\""+reason+"\">"+reasons[reason]+"</option>").join("");
   const goal=S.goals.find(item=>item.id===mission.goalId);
+  const upcoming=Object.values(S.dailyMissions)
+    .filter(item=>item&&item.date>today()&&!item.closing)
+    .sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
   host.innerHTML=[
     '<div class="mission-card"><div class="row"><small class="gold">MISSÃO DO DIA</small><span class="mission-status">'+(labels[mission.status]||"Em andamento")+'</span></div>',
     "<h2>"+esc(mission.title)+"</h2><p class=\"mission-action\">"+esc(mission.action)+"</p>",
     goal?"<small class=\"muted\">Meta: "+esc(goal.title)+"</small>":"",
     '<p class="tiny muted">'+checkIns.length+' check-in(s) · '+obstacles.length+' dificuldade(s) investigada(s) · '+adaptations.length+' ajuste(s)</p>',
-    closed? '<div class="mission-closing"><b>'+(mission.closing.completed?"Você cumpriu o que assumiu.":"Você encerrou o dia e registrou o que aconteceu.")+'</b>'+(mission.closing.result?"<p>"+esc(mission.closing.result)+"</p>":"")+(mission.closing.learning?"<p><b>Aprendizado:</b> "+esc(mission.closing.learning)+"</p>":"")+(mission.closing.nextStep?"<p><b>Próximo passo:</b> "+esc(mission.closing.nextStep)+"</p>":"")+"</div>" :
+    closed? '<div class="mission-closing"><b>'+(mission.closing.completed?"Você cumpriu o que assumiu.":"Você encerrou o dia e registrou o que aconteceu.")+'</b>'+(mission.closing.result?"<p>"+esc(mission.closing.result)+"</p>":"")+(mission.closing.learning?"<p><b>Aprendizado:</b> "+esc(mission.closing.learning)+"</p>":"")+(mission.closing.nextStep?"<p><b>Próximo passo:</b> "+esc(mission.closing.nextStep)+"</p>":"")+"</div>"+(upcoming?'<div class="mission-history"><b>PRÓXIMA MISSÃO AGENDADA · '+dateLabel(upcoming.date)+'</b><p>'+esc(upcoming.title)+'</p><p>'+esc(upcoming.action)+'</p></div>':'<p class="muted tiny">Nenhuma outra missão está agendada.</p>')+'<button type="button" class="primary" id="missionNewToday">Criar outra missão</button>' :
     '<div class="buttons mission-actions"><button type="button" class="primary" id="missionProgress">Dei um passo</button><button type="button" class="secondary" id="missionComplete">Concluí</button></div>',
     closed? "": '<button type="button" class="link" id="missionDifficulty">Não consegui como planejei</button>',
     '<form id="missionAdaptForm" class="stack mission-adapt hidden"><h3>Vamos entender, não julgar.</h3><p class="muted tiny">O que dificultou sua missão? Escolha o que mais se aproxima. Depois, defina um próximo passo possível.</p>',
@@ -245,7 +248,17 @@ function renderDailyMission(){
     obstacles.length? '<div class="mission-history"><b>O que já foi identificado</b>'+obstacles.map(item=>"<p>"+(reasons[item.reason]||"Dificuldade")+" · "+esc(item.details||"Sem detalhes adicionais")+"</p>").join("")+"</div>" : "",
     '</div>'
   ].join("");
-  if(closed)return;
+  if(closed){
+    $("missionNewToday").onclick=()=>{
+      const archiveKey=mission.date+"#"+mission.id;
+      S.dailyMissions[archiveKey]=mission;
+      delete S.dailyMissions[mission.date];
+      save();
+      render();
+      toast("Registro preservado. Você pode assumir uma nova missão.");
+    };
+    return;
+  }
   $("missionProgress").onclick=()=>{S.dailyMissions=putMissionForDate(S.dailyMissions,addMissionCheckIn(mission,{kind:"progress"}));save();render();toast("Progresso registrado.");};
   $("missionComplete").onclick=()=>{const checked=addMissionCheckIn(mission,{kind:"completed"});S.dailyMissions=putMissionForDate(S.dailyMissions,closeDailyMission(checked,{completed:true,result:"Missão concluída."}));save();render();toast("Missão concluída. Oss!");};
   $("missionDifficulty").onclick=()=>{$("missionAdaptForm").classList.remove("hidden");$("missionDifficulty").classList.add("hidden");};
