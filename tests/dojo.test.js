@@ -20,7 +20,7 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
   assert.equal(new Set(ids).size, ids.length, "HTML must not contain duplicate IDs");
   const idSet = new Set(ids);
   const references = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((match) => match[1]);
-  const dynamicIds = new Set(["dailyMissionCreate", "missionProgress", "missionComplete", "missionDifficulty", "missionAdaptForm", "missionCancelAdapt"]);
+  const dynamicIds = new Set(["dailyMissionCreate", "missionProgress", "missionComplete", "missionDifficulty", "missionAdaptForm", "missionCancelAdapt", "missionNewToday"]);
   const missing = [...new Set(references.filter((id) => !idSet.has(id) && !dynamicIds.has(id)))];
   assert.deepEqual(missing, []);
 });
@@ -99,9 +99,11 @@ test("daily mission UI is present and exposes the investigate-and-adapt flow", a
   const html = await read("../index.html");
   const app = await read("../app.js");
   assert.match(html, /id="dailyMissionPanel"/);
-  for (const copy of ["MISSÃO DO DIA", "Não consegui como planejei", "Vamos entender, não julgar.", "Qual é um próximo passo possível?"]) {
+  for (const copy of ["MISSÃO DO DIA", "Não consegui como planejei", "Vamos entender, não julgar.", "Qual é um próximo passo possível?", "PRÓXIMA MISSÃO AGENDADA", "Criar outra missão"]) {
     assert.ok(app.includes(copy), "missing mission experience copy: " + copy);
   }
+  assert.match(app, /S\.dailyMissions\[archiveKey\]=mission/);
+  assert.match(app, /delete S\.dailyMissions\[mission\.date\]/);
   assert.match(app, /dailyMissions:S\.dailyMissions/);
   assert.match(app, /daily_missions:dailyMissions/);
 });
