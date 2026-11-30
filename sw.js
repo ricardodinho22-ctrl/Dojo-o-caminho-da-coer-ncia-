@@ -1,11 +1,12 @@
 
-const CACHE="dojo-cache-v2-6";
+const CACHE="dojo-cache-v2-7";
 
 const FILES=[
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./daily-mission.js",
   "./reflections.js",
   "./manifest.webmanifest",
   "./icon.svg",
