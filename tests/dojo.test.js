@@ -20,7 +20,8 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
   assert.equal(new Set(ids).size, ids.length, "HTML must not contain duplicate IDs");
   const idSet = new Set(ids);
   const references = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((match) => match[1]);
-  const missing = [...new Set(references.filter((id) => !idSet.has(id)))];
+  const dynamicIds = new Set(["dailyMissionCreate", "missionProgress", "missionComplete", "missionDifficulty", "missionAdaptForm", "missionCancelAdapt"]);
+  const missing = [...new Set(references.filter((id) => !idSet.has(id) && !dynamicIds.has(id)))];
   assert.deepEqual(missing, []);
 });
 
