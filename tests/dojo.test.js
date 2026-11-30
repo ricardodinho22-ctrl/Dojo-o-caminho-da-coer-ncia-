@@ -54,7 +54,8 @@ test("daily mission model creates a concrete, date-bound mission", async () => {
   assert.equal(mission.action, "Praticar escalas por 20 minutos");
   assert.equal(mission.goalId, "goal-1");
   assert.deepEqual(mission.checkIns, []);
-  assert.throws(() => createDailyMission({ id: "bad", date: "29/11/2026", title: "X", action: "Y" }), /data válida/);\n  assert.throws(() => createDailyMission({ id: "bad", date: "2026-02-30", title: "X", action: "Y" }), /data válida/);
+  assert.throws(() => createDailyMission({ id: "bad", date: "29/11/2026", title: "X", action: "Y" }), /data válida/);
+  assert.throws(() => createDailyMission({ id: "bad", date: "2026-02-30", title: "X", action: "Y" }), /data válida/);
   assert.throws(() => createDailyMission({ id: "bad", date: "2026-11-29", title: "", action: "Y" }), /nome à missão/);
 });
 
@@ -86,5 +87,9 @@ test("daily mission map preserves separate dates and returns the selected missio
   const mission = createDailyMission({ id: "mission-3", date: "2026-11-29", title: "Caminhar", action: "Caminhar 15 minutos" });
   const map = putMissionForDate({}, mission);
   assert.equal(getMissionForDate(map, "2026-11-29").id, "mission-3");
-  assert.equal(getMissionForDate(map, "2026-11-30"), null);\n  const moved = adaptMission(mission, { action: "Caminhar 20 minutos", date: "2026-11-30" });\n  const movedMap = putMissionForDate(map, moved);\n  assert.equal(getMissionForDate(movedMap, "2026-11-29"), null, "rescheduling must not leave a duplicate on the old date");\n  assert.equal(getMissionForDate(movedMap, "2026-11-30").id, "mission-3");
+  assert.equal(getMissionForDate(map, "2026-11-30"), null);
+  const moved = adaptMission(mission, { action: "Caminhar 20 minutos", date: "2026-11-30" });
+  const movedMap = putMissionForDate(map, moved);
+  assert.equal(getMissionForDate(movedMap, "2026-11-29"), null, "rescheduling must not leave a duplicate on the old date");
+  assert.equal(getMissionForDate(movedMap, "2026-11-30").id, "mission-3");
 });
