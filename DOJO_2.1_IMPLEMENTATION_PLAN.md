@@ -118,7 +118,7 @@ Não lançar com falhas críticas, perda de dados, problemas de isolamento entre
 
 
 ## Atualização de integração — 29/11/2026
-- A missão diária será exibida na tela Hoje.
+- A missão diária está integrada à tela Hoje.
 - Criação com título, ação concreta e vínculo opcional com meta.
 - Check-in de progresso e conclusão.
 - Investigação de obstáculo, contexto, próximo passo e data ajustada.
