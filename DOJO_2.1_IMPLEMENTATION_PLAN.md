@@ -126,3 +126,11 @@ Não lançar com falhas críticas, perda de dados, problemas de isolamento entre
 - Backups antigos continuam aceitos; ao restaurá-los, missões começam vazias.
 - Service worker atualizado para armazenar o novo módulo.
 - Aplicação da migration e testes integrados ainda precisam ser confirmados antes de declarar a entrega validada.
+
+
+### Estado confirmado da migration 5
+- Migration `dojo_daily_missions` aplicada com sucesso no projeto Supabase.
+- Consulta direta confirmou `dojo_schema_migrations.version = 5`.
+- Consulta a `information_schema.columns` confirmou `dojo_profiles.daily_missions` como `jsonb` com default `{}`.
+- As políticas RLS existentes não foram alteradas por essa migration.
+- Ainda faltam testes de uso no navegador, reinício, sincronização entre duas sessões e restauração de backup.
