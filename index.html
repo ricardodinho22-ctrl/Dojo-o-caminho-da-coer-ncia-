@@ -271,6 +271,25 @@
   <div id="reviewHistory"></div>
 </section>
 
+<section id="timeline" class="view">
+  <small class="eyebrow">HISTÓRICO E APRENDIZADO</small>
+  <h1>Sua <i>evolução</i></h1>
+  <p class="muted">Um registro do caminho percorrido. Observe padrões, reconheça avanços e escolha o próximo passo.</p>
+
+  <div class="panel">
+    <h2>Últimos 7 dias</h2>
+    <div id="weeklyEvolutionSummary"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Últimos 30 dias</h2>
+    <div id="monthlyEvolutionSummary"></div>
+  </div>
+
+  <h2 class="section">Linha do tempo</h2>
+  <div id="timelineList" class="timeline-list"></div>
+</section>
+
 <section id="account" class="view">
   <small class="eyebrow">SINCRONIZAÇÃO E PRIVACIDADE</small>
   <h1>Minha conta</h1>
@@ -392,6 +411,9 @@
   </button>
   <button class="nav" data-go="goals" aria-label="Metas">
     <b>◎</b><small>Metas</small>
+  </button>
+  <button class="nav" data-go="timeline" aria-label="Evolução">
+    <b>↗</b><small>Evolução</small>
   </button>
   <button class="nav" data-go="code" aria-label="Código pessoal">
     <b>道</b><small>Código</small>
