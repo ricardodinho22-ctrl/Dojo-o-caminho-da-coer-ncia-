@@ -352,3 +352,11 @@ test("personal timeline combines activity and period summaries without comparing
   assert.equal(summary.focusSessions, 1);
   assert.equal(summary.focusMinutes, 25);
 });
+
+test("legacy pending local sync preserves focus sessions already stored in the cloud", async () => {
+  const app = await read("../app.js");
+  assert.match(app, /focusSessionsPresent/);
+  assert.match(app, /if\(!S\.focusSessionsPresent\)\{/);
+  assert.match(app, /S\.focusSessions=Array\.isArray\(data\.focus_sessions\)\?data\.focus_sessions:\[\]/);
+  assert.ok(app.indexOf("S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[]") < app.indexOf("cloudSave();", app.indexOf("if(!S.focusSessionsPresent)")));
+});
