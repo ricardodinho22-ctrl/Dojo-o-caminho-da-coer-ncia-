@@ -357,8 +357,8 @@ test("legacy pending local sync preserves focus sessions already stored in the c
   const app = await read("../app.js");
   assert.match(app, /focusSessionsPresent/);
   assert.match(app, /if\(!S\.focusSessionsPresent\)\{/);
-  assert.match(app, /S\.focusSessions=Array\.isArray\(data\.focus_sessions\)\?data\.focus_sessions:\[\]/);
-  assert.ok(app.indexOf("S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[]") < app.indexOf("cloudSave();", app.indexOf("if(!S.focusSessionsPresent)")));
+  assert.match(app, /S\.focusSessions=preserveLegacyFocusSessions\(/);
+  assert.ok(app.indexOf("S.focusSessions=preserveLegacyFocusSessions(") < app.indexOf("cloudSave();", app.indexOf("if(!S.focusSessionsPresent)")));
 });
 
 test("legacy local data inherits cloud focus history without overwriting known local history", () => {
