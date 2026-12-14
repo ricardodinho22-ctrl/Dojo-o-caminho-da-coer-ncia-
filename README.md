@@ -1,66 +1,90 @@
-# DOJO — Caminho da Coerência · Desenvolvimento 2.1
+# DOJO — Caminho da Coerência · Desenvolvimento 2.5
 
 Aplicativo web instalável (PWA) para registrar compromissos, refletir sobre escolhas e acompanhar a própria evolução. O princípio central é coerência entre pensamento, palavra e ação — sem ranking e sem exigência de perfeição.
 
-## Recursos da versão 2.0
-- Painel diário com hábitos padrão, compromissos personalizados e missão diária com check-in, investigação de obstáculos, adaptação e reagendamento.
-- Histórico de marcações e sequência de coerência (dias com ao menos uma ação).
-- Marcos de sequência em 3, 7, 15 e 30 dias.
-- Diário pessoal, metas e revisão semanal com perguntas abrangentes.
-- Desafio de foco de cinco minutos associado às metas.
-- 366 reflexões originais, uma por dia do ano (inclui 29 de fevereiro), e dois espaços para frases pessoais no Código.
-- Lembretes de manhã e à noite enquanto o aplicativo estiver aberto.
-- Login por e-mail/senha, recuperação de senha, sincronização opcional e detecção de conflitos entre aparelhos por revisão otimista.
-- Armazenamento local, funcionamento básico offline e exportação/restauração JSON (backup v3, compatível com versões anteriores).
-- PWA com atualização de cache versionada, telas iniciais de privacidade e termos e recursos básicos de acessibilidade.
+> **Disciplina é coerência.**
+
+## Recursos existentes e evolução 2.5
+
+- Painel diário com hábitos, compromissos personalizados e missão diária.
+- Check-ins, investigação de obstáculos, adaptação, reagendamento e encerramento de missões.
+- Sequência de coerência com marcos de 3, 7, 15 e 30 dias.
+- Diário pessoal, revisões semanais e objetivos.
+- Metas com prioridade, prazo opcional e etapas acompanháveis.
+- Pomodoro configurável de 5, 10, 15 e 25 minutos.
+- Histórico de sessões de foco salvo localmente e sincronizado no perfil.
+- Linha do tempo individual com hábitos, reflexões, metas, missões e foco.
+- Resumos pessoais dos últimos 7 e 30 dias, sem ranking ou comparação com outras pessoas.
+- 366 reflexões originais e duas frases pessoais no Código.
+- Lembretes locais enquanto o aplicativo está aberto.
+- Login por e-mail/senha, recuperação de senha, sincronização e detecção de conflitos entre aparelhos.
+- Armazenamento local, funcionamento offline e exportação/restauração JSON (backup v4; formatos anteriores aceitos).
+- PWA com cache restrito aos arquivos estáticos do próprio aplicativo, páginas legais e recursos básicos de acessibilidade.
+
+## Tecnologias
+
+- HTML, CSS e JavaScript ES Modules.
+- PWA / Service Worker.
+- GitHub Pages.
+- Supabase Auth e PostgreSQL.
+- Row Level Security (RLS).
 
 ## Publicar e instalar
+
 Hospede os arquivos em HTTPS (GitHub Pages, Netlify ou Vercel). No Android, abra a URL no Chrome e escolha **Instalar app** ou **Adicionar à tela inicial**. O projeto é um PWA, não um APK nativo nem um app publicado na Play Store.
 
-## Configurar o Supabase
-1. Abra o projeto Supabase usado pelo DOJO.
-2. A migração `schema.sql` já foi aplicada no projeto ativo; o histórico registra as versões 2, 3 e 4. Não é necessário executá-la novamente sem uma nova alteração de esquema.
-3. Confirme em Authentication que o login por e-mail está habilitado e ajuste a confirmação de e-mail conforme desejar.
-4. Configure as URLs permitidas de redirecionamento para o endereço publicado do DOJO, para que a recuperação de senha retorne ao aplicativo.
-5. Entre no DOJO e teste criação de conta, login, saída, recuperação de senha e sincronização.
-6. Use somente a chave pública `anon`/publishable no cliente. Nunca coloque `service_role` ou uma chave secret no aplicativo.
+**Atenção:** a branch `dojo-2.5-dev` é ambiente de desenvolvimento. Não configure o GitHub Pages de produção para publicar esta branch antes da conclusão do beta e da revisão final.
 
-A tabela `dojo_profiles` mantém uma linha por usuário e as políticas RLS restringem leitura, inserção e atualização à própria conta. O cliente não deve ser considerado uma barreira de segurança; a proteção efetiva dos dados depende das políticas do Supabase.
+## Configurar o Supabase
+
+1. Abra o projeto Supabase usado pelo DOJO.
+2. O esquema atual inclui `dojo_profiles.focus_sessions` para histórico de foco. A migration `dojo_focus_sessions` foi aplicada no projeto conectado e registrada como versão 6 em `dojo_schema_migrations`.
+3. Confirme em Authentication que o login por e-mail está habilitado e ajuste a confirmação de e-mail conforme desejar.
+4. Configure as URLs permitidas de redirecionamento para o endereço publicado do DOJO.
+5. Teste criação de conta, login, saída, recuperação de senha e sincronização com contas descartáveis.
+6. Use somente a chave pública publishable/anon no cliente. Nunca coloque `service_role` ou uma chave secret no aplicativo.
+
+A tabela `dojo_profiles` mantém uma linha por usuário e as políticas RLS restringem leitura, inserção e atualização à própria conta. A proteção efetiva dos dados depende das políticas do Supabase, não de controles visuais no cliente.
 
 ## Dados, backup e sincronização
+
 - Sem conexão com a nuvem, os dados ficam no armazenamento local do aparelho/navegador.
 - Exporte backups JSON periodicamente, especialmente antes de atualizar ou trocar de aparelho.
-- A persistência e a sincronização entre duas sessões/dispositivos foram testadas e aprovadas. O fluxo específico de conflito por edições offline simultâneas ainda precisa de teste antes do Plus.
-- O lembrete de manhã/noite funciona enquanto o DOJO está aberto. Notificações confiáveis com o app fechado exigem serviço de push e infraestrutura adicional.
-- O desafio de cinco minutos é um temporizador local; não bloqueia o uso do aparelho.
+- O backup v4 inclui hábitos, marcações, diário, metas, revisões, missões, frases, lembretes e sessões de foco.
+- A restauração valida estrutura, tipos, datas, limites e compatibilidade antes de substituir o estado.
+- O controle de revisão otimista apresenta conflitos para escolha explícita; ainda é necessário repetir testes de edições offline simultâneas em dois aparelhos.
+- Notificações com o aplicativo fechado não fazem parte desta rodada; os lembretes atuais dependem de o DOJO permanecer aberto.
 
 ## Testar localmente
+
 Os módulos ES e o PWA precisam de HTTP(S); não abra `index.html` diretamente.
+
 ```bash
 python -m http.server 8000
 ```
+
 Abra `http://localhost:8000`.
 
-## Preparação para o DOJO Plus
-A versão 2.0 mantém todos os recursos atuais gratuitos. Não há cobrança, paywall ou ativação de assinatura. Antes do Plus, concluir testes de segurança/RLS, persistência, sincronização, restauração de backup, recuperação de senha, acessibilidade, funcionamento offline e atualização PWA. A arquitetura comercial e os recursos Plus serão definidos somente depois dessa validação.
+## Segurança e pendências conhecidas
 
+- A Edge Function `delete-account` no repositório foi atualizada para restringir origens CORS e continuar exigindo JWT. A nova versão ainda não foi republicada no projeto Supabase; validar o domínio publicado antes de implantar.
+- O Security Advisor informa que a proteção contra senhas vazadas está desativada. A documentação do Supabase indica disponibilidade no plano Pro ou superior; verificar o plano antes de habilitar.
+- A tabela interna `dojo_schema_migrations` permanece sem políticas RLS e sem privilégios para `anon`/ `authenticated`, intencionalmente privada.
+- Testes em CI não substituem testes manuais no Android, desktop, leitor de tela, offline, login real e conflito multi-dispositivo.
+- `privacy.html` e `terms.html` ainda precisam de revisão legal, responsável e canal de suporte/privacidade confirmados.
 
-## Migração e concorrência
-A versão atual utiliza a coluna `revision` em `dojo_profiles` para impedir que uma gravação antiga sobrescreva silenciosamente uma versão mais recente. Ao detectar conflito, o aplicativo pede que o usuário escolha entre manter os dados deste aparelho ou carregar os dados da nuvem. Execute novamente o `schema.sql` no Supabase antes de testar essa função. A tabela `dojo_schema_migrations` registra a versão de esquema aplicada.
+## DOJO Plus
 
-## Exclusão de conta
-A interface chama a Edge Function `delete-account`. Para ativá-la:
-1. Instale e configure a CLI do Supabase no ambiente de desenvolvimento.
-2. Configure `SUPABASE_SERVICE_ROLE_KEY` como secret no projeto Supabase. `SUPABASE_URL` e `SUPABASE_ANON_KEY` são disponibilizadas pelo ambiente Edge Functions. A chave service role deve existir somente como secret no servidor.
-3. Publique com `supabase functions deploy delete-account`.
-4. Teste com uma conta descartável e confirme que a autenticação e a linha em `dojo_profiles` são removidas.
-A função valida o token do usuário antes de apagar a própria conta. Não publique a chave service role no GitHub nem no aplicativo.
+A versão 2.5 prepara a evolução arquitetural, mas não ativa cobrança, assinatura, compra vitalícia, paywall ou bloqueio de recursos. Recursos futuros considerados: calistenia, meditação/mantras, planejamento avançado e relatórios aprofundados.
 
-## Privacidade e termos
-`privacy.html` e `terms.html` são versões iniciais. Antes de lançamento público, identifique o responsável legal, defina canal de suporte/privacidade, confirme os fluxos de exclusão e revise os textos com orientação jurídica.
+## Testes
 
-## Testes de validação
-Consulte `TEST_PLAN_2.0.md` para o roteiro de migração do banco, publicação da função de exclusão, RLS com duas contas, conflitos entre aparelhos, backup/restauração, PWA e acessibilidade.
+- `npm test` executa os testes automatizados do projeto.
+- GitHub Actions valida sintaxe JavaScript e executa a suíte na branch `dojo-2.5-dev`.
+- Consulte `DOJO_2.5_SCOPE.md`, `DOJO_2.5_AUDIT_LOG.md` e `TEST_PLAN_2.5.md` para escopo, decisões, riscos e roteiro de validação.
 
-## Estado do lançamento
-A versão publicada e a validação estática do GitHub Actions estão aprovadas no commit `b9df30a`. Persistência, sincronização entre sessões, isolamento entre contas e exclusão de conta foram validados. Ainda faltam testes de conflito offline simultâneo, backup/restauração, PWA/offline/acessibilidade em aparelhos reais, revisão legal e definição de contato de suporte. O Security Advisor indica proteção contra senhas vazadas desativada; verificar disponibilidade no plano e ativar no painel se elegível. O DOJO 2.0 continua gratuito; cobrança e direitos Plus permanecem desativados.
+## Estado atual
+
+A branch de desenvolvimento contém melhorias de segurança do cache, dependência Supabase fixada, validação robusta de backup, metas estruturadas, Pomodoro configurável, histórico de foco e linha do tempo/relatórios individuais. O CI mais recente consultado passou com 22 testes. A migration aditiva de sessões de foco foi aplicada e conferida no Supabase.
+
+**Ainda não é uma versão pronta para publicação.** Faltam validação funcional em navegador/aparelhos reais, teste de persistência e conflito após a nova coluna, confirmação do domínio CORS e republicação controlada da Edge Function, além das próximas frentes do pacote expandido.
