@@ -187,3 +187,8 @@
 ### Nota de controle de branches
 
 Dois documentos de planejamento foram inicialmente gravados na branch padrão `main` por omissão do parâmetro de branch. Foram removidos imediatamente por commits de reversão; os arquivos finais existem somente em `dojo-2.5-dev`. Nenhum arquivo de aplicação foi alterado em `main`. A branch de publicação `Versao-2.0` não foi modificada nesta operação.
+
+
+### CI ampliado
+
+O workflow também passou a executar `node --check` explicitamente em `backup.js`, `goals.js`, `focus.js` e `timeline.js`, além dos módulos já verificados. A suíte `npm test` permanece com 22 casos automatizados.
