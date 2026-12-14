@@ -67,7 +67,7 @@ Abra `http://localhost:8000`.
 
 ## Segurança e pendências conhecidas
 
-- A Edge Function `delete-account` no repositório foi atualizada para restringir origens CORS e continuar exigindo JWT. A nova versão ainda não foi republicada no projeto Supabase; validar o domínio publicado antes de implantar.
+- A Edge Function `delete-account` foi republicada no Supabase como versão 4, com CORS restrito ao domínio GitHub Pages confirmado (`https://ricardodinho22-ctrl.github.io`) e origens locais de desenvolvimento, mantendo `verify_jwt=true`. A implantação foi confirmada pela API; ainda falta teste funcional de preflight e exclusão com uma conta descartável.
 - O Security Advisor informa que a proteção contra senhas vazadas está desativada. A documentação do Supabase indica disponibilidade no plano Pro ou superior; verificar o plano antes de habilitar.
 - A tabela interna `dojo_schema_migrations` permanece sem políticas RLS e sem privilégios para `anon`/ `authenticated`, intencionalmente privada.
 - Testes em CI não substituem testes manuais no Android, desktop, leitor de tela, offline, login real e conflito multi-dispositivo.
