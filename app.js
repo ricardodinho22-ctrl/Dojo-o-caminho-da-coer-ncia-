@@ -1,6 +1,6 @@
 
 import { dailyQuotes } from "./reflections.js";
-import { validateBackup } from "./backup.js";
+import { validateBackup, preserveLegacyFocusSessions } from "./backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
 import { createFocusSession, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
 import { toggleGoalCompletion } from "./goals.js";
@@ -146,7 +146,6 @@ function pendingSyncKey(){
 function save(){
   try{
     localStorage.setItem(dataKey(),JSON.stringify(getData()));
-    S.focusSessionsPresent=true;
     if(pendingSyncKey())localStorage.setItem(pendingSyncKey(),"1");
   }catch(error){
     toast("Não foi possível salvar neste aparelho. Exporte um backup.");
@@ -815,7 +814,11 @@ async function loadCloud(){
         // Um snapshot criado por uma versão antiga não conhece sessões de foco.
         // Nesse caso, preserve o histórico remoto em vez de sobrescrevê-lo com [].
         if(!S.focusSessionsPresent){
-          S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[];
+          S.focusSessions=preserveLegacyFocusSessions(
+            S.focusSessions,
+            S.focusSessionsPresent,
+            data.focus_sessions
+          );
           S.focusSessionsPresent=true;
           localStorage.setItem(dataKey(),JSON.stringify(getData()));
         }
@@ -1111,6 +1114,7 @@ $("pomodoroStart").onclick=()=>{
           startedAt:pomodoroStartedAt,
           completedAt
         }));
+        S.focusSessionsPresent=true;
         save();
         renderFocusSessions();
       }catch(error){
@@ -1152,6 +1156,7 @@ $("importBackup").onchange=async(event)=>{
     S.reviews=imported.reviews;
     S.dailyMissions=imported.dailyMissions;
     S.focusSessions=imported.focusSessions;
+    S.focusSessionsPresent=true;
     S.customQuotes=imported.customQuotes;
     S.reminders=imported.reminders;
 
