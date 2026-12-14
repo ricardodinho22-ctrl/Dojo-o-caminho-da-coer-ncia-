@@ -132,7 +132,7 @@ A publicação depende da aprovação do pacote integrado, dos testes manuais do
 
 | Frente | Estado |
 |---|---|
-| Infraestrutura e segurança | Parcialmente implementada; CORS no código, ainda não implantado |
+| Infraestrutura e segurança | Parcialmente implementada; CORS implantado na Edge Function v4, teste funcional pendente |
 | Hábitos e sequência | Recursos existentes preservados; testes reais adicionais pendentes |
 | Diário e reflexões | Recursos existentes preservados; integração aprofundada ainda pendente |
 | Objetivos e missões | Metas com prioridade, prazo e etapas implementadas; missão existente preservada |
