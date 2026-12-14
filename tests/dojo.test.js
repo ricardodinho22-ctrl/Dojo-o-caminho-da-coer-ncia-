@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dailyQuotes } from "../reflections.js";
-import { validateBackup } from "../backup.js";
+import { validateBackup, preserveLegacyFocusSessions } from "../backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, toggleGoalCompletion, getGoalProgress } from "../goals.js";
 import { createFocusSession, summarizeFocusSessions } from "../focus.js";
 import { buildTimeline, summarizePeriod } from "../timeline.js";
@@ -359,4 +359,12 @@ test("legacy pending local sync preserves focus sessions already stored in the c
   assert.match(app, /if\(!S\.focusSessionsPresent\)\{/);
   assert.match(app, /S\.focusSessions=Array\.isArray\(data\.focus_sessions\)\?data\.focus_sessions:\[\]/);
   assert.ok(app.indexOf("S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[]") < app.indexOf("cloudSave();", app.indexOf("if(!S.focusSessionsPresent)")));
+});
+
+test("legacy local data inherits cloud focus history without overwriting known local history", () => {
+  const cloudHistory = [{ id: "cloud-1", durationMinutes: 25 }];
+  const localHistory = [{ id: "local-1", durationMinutes: 10 }];
+  assert.deepEqual(preserveLegacyFocusSessions([], false, cloudHistory), cloudHistory);
+  assert.deepEqual(preserveLegacyFocusSessions(localHistory, true, cloudHistory), localHistory);
+  assert.deepEqual(preserveLegacyFocusSessions([], false, null), []);
 });
