@@ -77,9 +77,9 @@ Este roteiro separa CI automatizado, verificações no Supabase e testes manuais
 
 1. Testar cadastro, login, logout e recuperação de senha com conta descartável.
 2. Confirmar URLs permitidas de redirecionamento no Supabase.
-3. Validar o origin exato do GitHub Pages antes de republicar a Edge Function.
+3. A Edge Function versão 4 está publicada com origin GitHub Pages permitido e `verify_jwt=true`.
 4. Testar preflight CORS a partir do domínio permitido e rejeição de domínio não permitido.
-5. Confirmar que a função exige JWT e apaga somente a conta autenticada.
+5. Testar exclusão com conta descartável e confirmar que somente a conta autenticada é removida.
 6. Não publicar chave service role no cliente ou no repositório.
 
 ## 10. Pendências que dependem de configuração externa
