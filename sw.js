@@ -1,4 +1,4 @@
-const CACHE = "dojo-cache-v2-9";
+const CACHE = "dojo-cache-v2-10";
 
 const FILES = [
   "./",
