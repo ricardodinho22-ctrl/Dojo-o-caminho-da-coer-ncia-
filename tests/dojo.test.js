@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dailyQuotes } from "../reflections.js";
 import { validateBackup } from "../backup.js";
+import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "../goals.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate } from "../daily-mission.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -28,7 +29,7 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
 
 test("the service worker caches the app's required static modules and legal pages", async () => {
   const sw = await read("../sw.js");
-  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
+  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
     assert.ok(sw.includes(path), `missing from service worker cache list: ${path}`);
   }
 });
@@ -212,4 +213,35 @@ test("backup validation rejects malformed dates, types, missions and oversized c
   assert.throws(() => validateBackup({ ...base, journal: [{ id: "j1", date: "14/12/2026", v: "", o: "", l: "" }] }), /data inválida/);
   assert.throws(() => validateBackup({ ...base, dailyMissions: { "2026-12-14": { id: "m1", date: "2026-12-14", title: "Missão", action: "Agir", status: "unknown", checkIns: [], obstacles: [], adaptations: [], closing: null } } }), /estado inválido/);
   assert.throws(() => validateBackup({ ...base, customQuotes: ["x".repeat(181)] }), /ultrapassa o limite/);
+});
+
+
+test("structured goals support priorities, deadlines, steps and progress without mutating history", () => {
+  const goal = createGoal({
+    id: "goal-1",
+    title: "Aprender um repertório",
+    next: "Escolher três músicas",
+    priority: "high",
+    dueDate: "2027-01-31",
+    steps: ["Escolher músicas", "Praticar diariamente"],
+    now: "2026-12-14T12:00:00.000Z"
+  });
+  assert.equal(goal.priority, "high");
+  assert.equal(goal.dueDate, "2027-01-31");
+  assert.equal(getGoalProgress(goal).percentage, 0);
+
+  const updated = toggleGoalStep(goal, goal.steps[0].id, "2026-12-15T12:00:00.000Z");
+  assert.equal(updated.steps[0].done, true);
+  assert.equal(goal.steps[0].done, false, "step updates must not mutate the original goal");
+  assert.deepEqual(getGoalProgress(updated), { total: 2, completed: 1, percentage: 50 });
+  assert.throws(() => createGoal({ title: "Meta", next: "Agir", priority: "urgent" }), /Prioridade inválida/);
+  assert.throws(() => createGoal({ title: "Meta", next: "Agir", dueDate: "2026-02-30" }), /prazo válido/);
+});
+
+test("legacy goals are normalized without losing their original fields", () => {
+  const legacy = normalizeGoal({ id: "old-goal", title: "Meta antiga", next: "Continuar", done: false });
+  assert.equal(legacy.priority, "normal");
+  assert.equal(legacy.dueDate, null);
+  assert.deepEqual(legacy.steps, []);
+  assert.equal(legacy.title, "Meta antiga");
 });
