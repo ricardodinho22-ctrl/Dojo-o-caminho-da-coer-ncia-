@@ -71,6 +71,7 @@ const S={
   reviews:[],
   dailyMissions:{},
   focusSessions:[],
+  focusSessionsPresent:false,
   customQuotes:["",""],
   reminders:{enabled:false,morning:"07:00",night:"21:00"},
   sb:null,
@@ -119,6 +120,7 @@ function load(){
     S.journal=d.journal||[];
     S.goals=Array.isArray(d.goals)?d.goals.map(normalizeGoal):[];
     S.reviews=Array.isArray(d.reviews)?d.reviews:[];
+    S.focusSessionsPresent=Object.prototype.hasOwnProperty.call(d,"focusSessions") && Array.isArray(d.focusSessions);
     S.focusSessions=Array.isArray(d.focusSessions)?d.focusSessions:[];
     S.dailyMissions=d.dailyMissions&&typeof d.dailyMissions==="object"&&!Array.isArray(d.dailyMissions)?d.dailyMissions:{};
     S.customQuotes=Array.isArray(d.customQuotes)?d.customQuotes:["",""];
@@ -130,6 +132,7 @@ function load(){
     S.goals=[];
     S.reviews=[];
     S.focusSessions=[];
+    S.focusSessionsPresent=false;
     S.dailyMissions={};
     S.customQuotes=["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00"};
@@ -143,6 +146,7 @@ function pendingSyncKey(){
 function save(){
   try{
     localStorage.setItem(dataKey(),JSON.stringify(getData()));
+    S.focusSessionsPresent=true;
     if(pendingSyncKey())localStorage.setItem(pendingSyncKey(),"1");
   }catch(error){
     toast("Não foi possível salvar neste aparelho. Exporte um backup.");
@@ -758,6 +762,7 @@ async function resolveSyncConflict(choice){
       S.goals=Array.isArray(remote.goals)?remote.goals.map(normalizeGoal):[];
       S.reviews=Array.isArray(remote.reviews)?remote.reviews:[];
       S.focusSessions=Array.isArray(remote.focus_sessions)?remote.focus_sessions:[];
+      S.focusSessionsPresent=true;
       S.dailyMissions=remote.daily_missions&&typeof remote.daily_missions==="object"&&!Array.isArray(remote.daily_missions)?remote.daily_missions:{};
       S.customQuotes=Array.isArray(remote.custom_quotes)?remote.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(remote.reminders||{})};
@@ -807,6 +812,14 @@ async function loadCloud(){
       S.cloudExists=true;
       S.cloudRevision=data.revision||1;
       if(pendingSyncKey()&&localStorage.getItem(pendingSyncKey())==="1"){
+        // Um snapshot criado por uma versão antiga não conhece sessões de foco.
+        // Nesse caso, preserve o histórico remoto em vez de sobrescrevê-lo com [].
+        if(!S.focusSessionsPresent){
+          S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[];
+      S.focusSessionsPresent=true;
+          S.focusSessionsPresent=true;
+          localStorage.setItem(dataKey(),JSON.stringify(getData()));
+        }
         render();
         cloudSave();
         return;
