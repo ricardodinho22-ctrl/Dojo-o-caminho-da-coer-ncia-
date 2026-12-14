@@ -366,6 +366,14 @@ test("legacy local data inherits cloud focus history without overwriting known l
   const localHistory = [{ id: "local-1", durationMinutes: 10 }];
   assert.deepEqual(preserveLegacyFocusSessions([], false, cloudHistory), cloudHistory);
   assert.deepEqual(preserveLegacyFocusSessions(localHistory, true, cloudHistory), localHistory);
+  assert.deepEqual(
+    preserveLegacyFocusSessions([{ id: "new-during-load", durationMinutes: 5 }], false, cloudHistory),
+    [...cloudHistory, { id: "new-during-load", durationMinutes: 5 }]
+  );
+  assert.deepEqual(
+    preserveLegacyFocusSessions([{ id: "cloud-1", durationMinutes: 25 }], false, cloudHistory),
+    cloudHistory
+  );
   assert.deepEqual(preserveLegacyFocusSessions([], false, null), []);
 });
 
