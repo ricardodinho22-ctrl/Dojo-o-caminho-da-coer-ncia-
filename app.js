@@ -1,5 +1,5 @@
 
-import { dailyQuotes } from "./reflections.js";
+import { getDailyQuote } from "./reflections.js";
 import { validateBackup, preserveLegacyFocusSessions } from "./backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
 import { createFocusSession, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
@@ -158,11 +158,22 @@ function save(){
 }
 
 function renderQuote(){
-  const [y,m,d]=today().split("-").map(Number);
-  const dayIndex=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,1))/86400000);
-  const reflection=dailyQuotes[dayIndex]||dailyQuotes[0];
+  const reflection=getDailyQuote(today());
   $("dailyQuoteText").textContent="“"+reflection.text+"”";
-  $("dailyQuoteNumber").textContent="REFLEXÃO DO DIA · "+String(dayIndex+1).padStart(3,"0")+"/366";
+  $("dailyQuoteNumber").textContent="REFLEXÃO DO DIA · "+String(reflection.id).padStart(3,"0")+"/366";
+}
+
+// Atualiza a reflexão automaticamente quando o aparelho passa para um novo dia,
+// mesmo que o DOJO permaneça aberto durante a virada da meia-noite.
+let dailyQuoteRefreshTimer=null;
+function scheduleDailyQuoteRefresh(){
+  clearTimeout(dailyQuoteRefreshTimer);
+  const now=new Date();
+  const nextMidnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  dailyQuoteRefreshTimer=setTimeout(()=>{
+    renderQuote();
+    scheduleDailyQuoteRefresh();
+  },Math.max(1000,nextMidnight.getTime()-now.getTime()+250));
 }
 
 function renderPersonalSettings(){
@@ -1229,6 +1240,8 @@ function startReminderChecks(){
 
 initCloud();
 startReminderChecks();
+renderQuote();
+scheduleDailyQuoteRefresh();
 
 if("serviceWorker"in navigator){
   addEventListener("load",async()=>{
