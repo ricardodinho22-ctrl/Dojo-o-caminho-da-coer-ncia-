@@ -3,6 +3,8 @@ import { dailyQuotes } from "./reflections.js";
 import { validateBackup } from "./backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
 import { createFocusSession, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
+import { toggleGoalCompletion } from "./goals.js";
+import { buildTimeline, summarizePeriod } from "./timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
 
 let createClient=null;
@@ -180,6 +182,35 @@ function renderFocusSessions(){
       <small>${dateLabel(session.date)} · ${new Date(session.completedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small>
     </div>
   `).join("")||'<p class="muted tiny">Suas sessões concluídas aparecerão aqui.</p>';
+}
+
+function renderTimeline(){
+  const data=getData();
+  const weekly=summarizePeriod(data,7,today());
+  const monthly=summarizePeriod(data,30,today());
+  const summaryMarkup=summary=>`
+    <div class="stats">
+      <div><b>${summary.habitActions}</b><small>ações registradas</small></div>
+      <div><b>${summary.missionsCompleted}</b><small>missões concluídas</small></div>
+      <div><b>${summary.focusMinutes}</b><small>minutos de foco</small></div>
+      <div><b>${summary.journalEntries}</b><small>reflexões</small></div>
+    </div>
+    <p class="tiny muted">${dateLabel(summary.from)} até ${dateLabel(summary.to)} · ${summary.focusSessions} sessão(ões) de foco · ${summary.goalsCompleted} meta(s) concluída(s) · ${summary.reviews} revisão(ões)</p>
+  `;
+  $("weeklyEvolutionSummary").innerHTML=summaryMarkup(weekly);
+  $("monthlyEvolutionSummary").innerHTML=summaryMarkup(monthly);
+
+  const events=buildTimeline(data,40);
+  $("timelineList").innerHTML=events.map(item=>`
+    <article class="timeline-event timeline-${esc(item.type)}">
+      <div class="timeline-marker" aria-hidden="true"></div>
+      <div class="timeline-content">
+        <small>${dateLabel(item.date)} · ${new Date(item.timestamp).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small>
+        <b>${esc(item.title)}</b>
+        <p>${esc(item.detail)}</p>
+      </div>
+    </article>
+  `).join("")||'<p class="muted tiny">Sua evolução aparecerá aqui conforme você registrar ações, reflexões, missões e sessões de foco.</p>';
 }
 
 function toast(t){
@@ -361,6 +392,7 @@ function render(){
   renderQuote();
   renderPersonalSettings();
   renderFocusSessions();
+  renderTimeline();
 
   $("journalHistory").innerHTML=S.journal.slice().reverse().map(j=>`
     <div class="history">
@@ -430,7 +462,8 @@ function render(){
   document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{
     const g=S.goals.find(x=>x.id===b.dataset.toggle);
     if(!g)return;
-    g.done=!g.done;
+    const updated=toggleGoalCompletion(g);
+    S.goals=S.goals.map(item=>item.id===updated.id?updated:item);
     save();
     render();
   });
