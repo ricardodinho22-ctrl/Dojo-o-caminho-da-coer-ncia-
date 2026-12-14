@@ -26,7 +26,8 @@ export function normalizeGoal(goal) {
       ...step,
       id: clean(step?.id, 120) || globalThis.crypto.randomUUID(),
       title: clean(step?.title, 240),
-      done: step?.done === true
+      done: step?.done === true,
+      completedAt: step?.completedAt || null
     })).filter(step => step.title) : []
   };
   return normalized;
@@ -47,7 +48,8 @@ export function createGoal({ id, title, next, priority = "normal", dueDate = nul
     return {
       id: typeof step === "object" && step?.id ? clean(step.id, 120) : globalThis.crypto.randomUUID(),
       title,
-      done: false
+      done: false,
+      completedAt: null
     };
   });
 
@@ -70,6 +72,7 @@ export function toggleGoalStep(goal, stepId, now) {
   const step = next.steps.find(item => item.id === stepId);
   if (!step) throw new TypeError("Etapa não encontrada.");
   step.done = !step.done;
+  step.completedAt = step.done ? stamp(now) : null;
   next.updatedAt = stamp(now);
   return next;
 }
@@ -79,4 +82,13 @@ export function getGoalProgress(goal) {
   const total = normalized.steps.length;
   const completed = normalized.steps.filter(step => step.done).length;
   return { total, completed, percentage: total ? Math.round(completed / total * 100) : 0 };
+}
+
+
+export function toggleGoalCompletion(goal, now) {
+  const next = normalizeGoal(goal);
+  next.done = !next.done;
+  next.completedAt = next.done ? stamp(now) : null;
+  next.updatedAt = stamp(now);
+  return next;
 }
