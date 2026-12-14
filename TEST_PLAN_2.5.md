@@ -137,3 +137,10 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 3. Conferir linha do tempo e resumo de 7/30 dias para períodos que incluam cada conclusão.
 4. Confirmar que metas antigas sem `completionHistory` continuam exibindo seu evento legado.
 5. Exportar e restaurar backup v4 após essas operações; confirmar que os históricos permanecem nos objetos de meta/etapa.
+
+
+### CI da rodada 2.5.1
+- [x] Sintaxe JavaScript aprovada no GitHub Actions.
+- [x] 30 testes automatizados aprovados, 0 falhas.
+- [ ] Teste manual no Android com tela bloqueada e retorno do segundo plano.
+- [ ] Teste manual de metas reabertas, linha do tempo e restauração de backup v4.
