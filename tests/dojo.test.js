@@ -393,3 +393,10 @@ test("backup rejects malformed goal and step completion timestamps", () => {
     ...base, goals: [{ ...base.goals[0], steps: [{ ...base.goals[0].steps[0], completedAt: "ontem" }] }]
   }), /horário da etapa: horário inválido/);
 });
+
+test("cloud writes wait until the initial profile hydration is complete", async () => {
+  const app = await read("../app.js");
+  assert.match(app, /if\(!S\.sb\|\|!S\.user\|\|!S\.cloudReady\|\|S\.cloudConflict\)return/);
+  assert.match(app, /async function loadCloud\(\)\{\s*S\.cloudReady=false/);
+  assert.match(app, /S\.cloudReady=true;\s*render\(\);\s*cloudSave\(\);/);
+});
