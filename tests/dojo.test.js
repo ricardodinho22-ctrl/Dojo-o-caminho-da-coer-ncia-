@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dailyQuotes } from "../reflections.js";
+import { validateBackup } from "../backup.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate } from "../daily-mission.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -27,7 +28,7 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
 
 test("the service worker caches the app's required static modules and legal pages", async () => {
   const sw = await read("../sw.js");
-  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
+  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
     assert.ok(sw.includes(path), `missing from service worker cache list: ${path}`);
   }
 });
@@ -120,7 +121,8 @@ test("backup v3 includes daily missions and accepts previous formats", async () 
   const app = await read("../app.js");
   assert.match(app, /formatVersion:3/);
   assert.match(app, /dailyMissions:S\.dailyMissions/);
-  assert.match(app, /\[undefined,1,2,3\]/);
+  const backup = await read("../backup.js");
+  assert.match(backup, /\[undefined, 1, 2, 3\]/);
 });
 
 
@@ -146,4 +148,68 @@ test("account deletion endpoint restricts browser origins and verifies the user 
   assert.doesNotMatch(fn, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/);
   assert.match(fn, /auth\.getUser\(accessToken\)/);
   assert.match(fn, /auth\.admin\.deleteUser\(user\.id\)/);
+});
+
+
+test("backup validation accepts legacy formats and fills missing optional fields", () => {
+  const legacy = validateBackup({
+    formatVersion: 1,
+    habits: [{ id: "h0", name: "Hábito", custom: false }],
+    checks: {},
+    journal: [],
+    goals: [],
+    reviews: []
+  });
+  assert.deepEqual(legacy.dailyMissions, {});
+  assert.deepEqual(legacy.customQuotes, ["", ""]);
+  assert.deepEqual(legacy.reminders, { enabled: false, morning: "07:00", night: "21:00" });
+});
+
+test("backup validation accepts current missions and preserves archive entries", () => {
+  const mission = {
+    id: "mission-1",
+    date: "2026-12-14",
+    title: "Estudar",
+    action: "Praticar por 20 minutos",
+    status: "planned",
+    checkIns: [],
+    obstacles: [],
+    adaptations: [],
+    closing: null
+  };
+  const restored = validateBackup({
+    formatVersion: 3,
+    habits: [{ id: "h0", name: "Hábito", custom: false }],
+    checks: { "2026-12-14": { h0: true } },
+    journal: [],
+    goals: [],
+    reviews: [],
+    dailyMissions: {
+      "2026-12-14": mission,
+      "2026-12-13#mission-old": { ...mission, id: "mission-old", date: "2026-12-13" }
+    },
+    customQuotes: ["Minha frase", ""],
+    reminders: { enabled: true, morning: "07:15", night: "21:30" }
+  });
+  assert.equal(restored.dailyMissions["2026-12-14"].id, "mission-1");
+  assert.equal(restored.dailyMissions["2026-12-13#mission-old"].id, "mission-old");
+  assert.equal(restored.customQuotes[0], "Minha frase");
+});
+
+test("backup validation rejects malformed dates, types, missions and oversized content", () => {
+  const base = {
+    formatVersion: 3,
+    habits: [{ id: "h0", name: "Hábito", custom: false }],
+    checks: {},
+    journal: [],
+    goals: [],
+    reviews: []
+  };
+  assert.throws(() => validateBackup(null), /objeto JSON/);
+  assert.throws(() => validateBackup({ ...base, formatVersion: 99 }), /Versão de backup/);
+  assert.throws(() => validateBackup({ ...base, checks: { "2026-02-30": {} } }), /Data de marcação inválida/);
+  assert.throws(() => validateBackup({ ...base, checks: { "2026-12-14": { h0: "sim" } } }), /Marcação de hábito inválida/);
+  assert.throws(() => validateBackup({ ...base, journal: [{ id: "j1", date: "14/12/2026", v: "", o: "", l: "" }] }), /data inválida/);
+  assert.throws(() => validateBackup({ ...base, dailyMissions: { "2026-12-14": { id: "m1", date: "2026-12-14", title: "Missão", action: "Agir", status: "unknown", checkIns: [], obstacles: [], adaptations: [], closing: null } } }), /estado inválido/);
+  assert.throws(() => validateBackup({ ...base, customQuotes: ["x".repeat(181)] }), /ultrapassa o limite/);
 });
