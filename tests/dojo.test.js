@@ -387,6 +387,9 @@ test("backup rejects malformed goal and step completion timestamps", () => {
     ...base, goals: [{ ...base.goals[0], completedAt: "ontem" }]
   }), /completedAt: horário inválido/);
   assert.throws(() => validateBackup({
+    ...base, goals: [{ ...base.goals[0], completedAt: "2026-02-31T10:00:00.000Z" }]
+  }), /completedAt: horário inválido/);
+  assert.throws(() => validateBackup({
     ...base, goals: [{ ...base.goals[0], steps: [{ ...base.goals[0].steps[0], completedAt: "ontem" }] }]
   }), /horário da etapa: horário inválido/);
 });
