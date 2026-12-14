@@ -172,3 +172,12 @@ export function validateBackup(input) {
     reminders
   };
 }
+
+/**
+ * Keeps the local focus history when the local snapshot knows this field.
+ * Legacy snapshots without the field inherit the remote history instead.
+ */
+export function preserveLegacyFocusSessions(localSessions, hasLocalField, remoteSessions) {
+  if (hasLocalField && Array.isArray(localSessions)) return localSessions;
+  return Array.isArray(remoteSessions) ? remoteSessions : [];
+}
