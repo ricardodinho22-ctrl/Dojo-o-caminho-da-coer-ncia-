@@ -1,5 +1,10 @@
 
 import { dailyQuotes } from "./reflections.js";
+import { validateBackup, preserveLegacyFocusSessions } from "./backup.js";
+import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
+import { createFocusSession, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
+import { toggleGoalCompletion } from "./goals.js";
+import { buildTimeline, summarizePeriod } from "./timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
 
 let createClient=null;
@@ -65,12 +70,15 @@ const S={
   goals:[],
   reviews:[],
   dailyMissions:{},
+  focusSessions:[],
+  focusSessionsPresent:false,
   customQuotes:["",""],
   reminders:{enabled:false,morning:"07:00",night:"21:00"},
   sb:null,
   user:null,
   cloudRevision:1,
   cloudExists:false,
+  cloudReady:false,
   cloudConflict:null
 };
 
@@ -95,6 +103,7 @@ function getData(){
     goals:S.goals,
     reviews:S.reviews,
     dailyMissions:S.dailyMissions,
+    focusSessions:S.focusSessions,
     customQuotes:S.customQuotes,
     reminders:S.reminders
   };
@@ -110,8 +119,10 @@ function load(){
 
     S.checks=d.checks||{};
     S.journal=d.journal||[];
-    S.goals=d.goals||[];
+    S.goals=Array.isArray(d.goals)?d.goals.map(normalizeGoal):[];
     S.reviews=Array.isArray(d.reviews)?d.reviews:[];
+    S.focusSessionsPresent=Object.prototype.hasOwnProperty.call(d,"focusSessions") && Array.isArray(d.focusSessions);
+    S.focusSessions=Array.isArray(d.focusSessions)?d.focusSessions:[];
     S.dailyMissions=d.dailyMissions&&typeof d.dailyMissions==="object"&&!Array.isArray(d.dailyMissions)?d.dailyMissions:{};
     S.customQuotes=Array.isArray(d.customQuotes)?d.customQuotes:["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00",...(d.reminders||{})};
@@ -121,6 +132,8 @@ function load(){
     S.journal=[];
     S.goals=[];
     S.reviews=[];
+    S.focusSessions=[];
+    S.focusSessionsPresent=false;
     S.dailyMissions={};
     S.customQuotes=["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00"};
@@ -158,6 +171,50 @@ function renderPersonalSettings(){
   $("remindersEnabled").checked=!!S.reminders.enabled;
   $("morningReminder").value=S.reminders.morning||"07:00";
   $("nightReminder").value=S.reminders.night||"21:00";
+}
+
+function renderFocusSessions(){
+  const host=$("focusSessionHistory");
+  if(!host)return;
+  const summary=summarizeFocusSessions(S.focusSessions);
+  $("focusSessionSummary").textContent=summary.count
+    ?summary.count+" sessão(ões) concluída(s) · "+summary.minutes+" minutos de foco"
+    :"Nenhuma sessão concluída ainda.";
+  host.innerHTML=S.focusSessions.slice(-10).reverse().map(session=>`
+    <div class="focus-session">
+      <b>${session.durationMinutes} minutos</b>
+      <small>${dateLabel(session.date)} · ${new Date(session.completedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small>
+    </div>
+  `).join("")||'<p class="muted tiny">Suas sessões concluídas aparecerão aqui.</p>';
+}
+
+function renderTimeline(){
+  const data=getData();
+  const weekly=summarizePeriod(data,7,today());
+  const monthly=summarizePeriod(data,30,today());
+  const summaryMarkup=summary=>`
+    <div class="stats">
+      <div><b>${summary.habitActions}</b><small>ações registradas</small></div>
+      <div><b>${summary.missionsCompleted}</b><small>missões concluídas</small></div>
+      <div><b>${summary.focusMinutes}</b><small>minutos de foco</small></div>
+      <div><b>${summary.journalEntries}</b><small>reflexões</small></div>
+    </div>
+    <p class="tiny muted">${dateLabel(summary.from)} até ${dateLabel(summary.to)} · ${summary.focusSessions} sessão(ões) de foco · ${summary.goalsCompleted} meta(s) concluída(s) · ${summary.reviews} revisão(ões)</p>
+  `;
+  $("weeklyEvolutionSummary").innerHTML=summaryMarkup(weekly);
+  $("monthlyEvolutionSummary").innerHTML=summaryMarkup(monthly);
+
+  const events=buildTimeline(data,40);
+  $("timelineList").innerHTML=events.map(item=>`
+    <article class="timeline-event timeline-${esc(item.type)}">
+      <div class="timeline-marker" aria-hidden="true"></div>
+      <div class="timeline-content">
+        <small>${dateLabel(item.date)} · ${new Date(item.timestamp).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small>
+        <b>${esc(item.title)}</b>
+        <p>${esc(item.detail)}</p>
+      </div>
+    </article>
+  `).join("")||'<p class="muted tiny">Sua evolução aparecerá aqui conforme você registrar ações, reflexões, missões e sessões de foco.</p>';
 }
 
 function toast(t){
@@ -338,6 +395,8 @@ function render(){
   renderDailyMission();
   renderQuote();
   renderPersonalSettings();
+  renderFocusSessions();
+  renderTimeline();
 
   $("journalHistory").innerHTML=S.journal.slice().reverse().map(j=>`
     <div class="history">
@@ -364,19 +423,51 @@ function render(){
     ?personalQuotes.map(q=>`<blockquote class="personal-code-quote">“${esc(q.trim())}”</blockquote>`).join("")
     :'<p class="muted tiny">Suas frases pessoais aparecerão aqui depois que você cadastrá-las nas configurações.</p>';
 
-  $("goalList").innerHTML=S.goals.map(g=>`
-    <div class="goal">
-      <b>${esc(g.title)}</b>
-      <p>Próxima ação: ${esc(g.next)}</p>
-      <button class="secondary" data-toggle="${esc(g.id)}">${g.done?"Reabrir":"Concluir"}</button>
-      <button class="secondary" data-del="${esc(g.id)}">Excluir</button>
-    </div>
-  `).join("");
+  $("goalList").innerHTML=S.goals.map(g=>{
+    const progress=getGoalProgress(g);
+    const priorityLabels={low:"Baixa",normal:"Normal",high:"Alta"};
+    const steps=g.steps.map(step=>`
+      <label class="goal-step">
+        <input type="checkbox" data-goal-step="${esc(step.id)}" data-goal-id="${esc(g.id)}" ${step.done?"checked":""}>
+        <span>${esc(step.title)}</span>
+      </label>
+    `).join("");
+    return `
+      <div class="goal">
+        <div class="row">
+          <b>${esc(g.title)}</b>
+          <small class="goal-priority priority-${esc(g.priority)}">${priorityLabels[g.priority]}</small>
+        </div>
+        <p>Próxima ação: ${esc(g.next)}</p>
+        <p class="tiny muted">${g.dueDate?"Prazo: "+dateLabel(g.dueDate):"Sem prazo definido"} · ${progress.completed}/${progress.total} etapas · ${progress.percentage}%</p>
+        <div class="goal-steps">${steps}</div>
+        <div class="buttons">
+          <button class="secondary" data-toggle="${esc(g.id)}">${g.done?"Reabrir":"Concluir"}</button>
+          <button class="secondary" data-del="${esc(g.id)}">Excluir</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.querySelectorAll("[data-goal-step]").forEach(input=>input.onchange=()=>{
+    const goal=S.goals.find(item=>item.id===input.dataset.goalId);
+    if(!goal)return;
+    try{
+      const updated=toggleGoalStep(goal,input.dataset.goalStep);
+      S.goals=S.goals.map(item=>item.id===updated.id?updated:item);
+      save();
+      render();
+    }catch(error){
+      toast(error.message);
+      render();
+    }
+  });
 
   document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{
     const g=S.goals.find(x=>x.id===b.dataset.toggle);
     if(!g)return;
-    g.done=!g.done;
+    const updated=toggleGoalCompletion(g);
+    S.goals=S.goals.map(item=>item.id===updated.id?updated:item);
     save();
     render();
   });
@@ -491,12 +582,22 @@ $("journalForm").onsubmit=e=>{
 $("goalForm").onsubmit=e=>{
   e.preventDefault();
 
-  S.goals.push({
-    id:crypto.randomUUID(),
-    title:$("goalTitle").value.trim(),
-    next:$("goalNext").value.trim(),
-    done:false
-  });
+  try{
+    const steps=$("goalSteps").value
+      .split("\n")
+      .map(value=>value.trim())
+      .filter(Boolean);
+    S.goals.push(createGoal({
+      title:$("goalTitle").value,
+      next:$("goalNext").value,
+      priority:$("goalPriority").value,
+      dueDate:$("goalDueDate").value||null,
+      steps
+    }));
+  }catch(error){
+    toast(error.message);
+    return;
+  }
 
   e.target.reset();
   save();
@@ -531,7 +632,7 @@ $("reviewForm").onsubmit=e=>{
 $("export").onclick=()=>{
   const blob=new Blob([
     JSON.stringify({
-      formatVersion:3,
+      formatVersion:4,
       exportedAt:new Date().toISOString(),
       habits:S.habits,
       checks:S.checks,
@@ -539,6 +640,7 @@ $("export").onclick=()=>{
       goals:S.goals,
       reviews:S.reviews,
       dailyMissions:S.dailyMissions,
+      focusSessions:S.focusSessions,
       customQuotes:S.customQuotes,
       reminders:S.reminders
     },null,2)
@@ -577,8 +679,8 @@ async function fetchLatestProfile(client,userId){
 }
 
 function profilePayload(userId,snapshot,revision){
-  const {customQuotes,dailyMissions,...profileData}=snapshot;
-  return {user_id:userId,...profileData,daily_missions:dailyMissions||{},custom_quotes:customQuotes,revision,updated_at:new Date().toISOString()};
+  const {customQuotes,dailyMissions,focusSessions,...profileData}=snapshot;
+  return {user_id:userId,...profileData,daily_missions:dailyMissions||{},focus_sessions:focusSessions||[],custom_quotes:customQuotes,revision,updated_at:new Date().toISOString()};
 }
 
 function showSyncConflict(localSnapshot,remoteProfile){
@@ -596,7 +698,7 @@ function hideSyncConflict(){
 }
 
 async function cloudSave(){
-  if(!S.sb||!S.user||S.cloudConflict)return;
+  if(!S.sb||!S.user||!S.cloudReady||S.cloudConflict)return;
   clearTimeout(timer);
   const client=S.sb;
   const userId=S.user.id;
@@ -657,8 +759,10 @@ async function resolveSyncConflict(choice){
       S.habits=Array.isArray(remote.habits)?remote.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
       S.checks=remote.checks||{};
       S.journal=remote.journal||[];
-      S.goals=remote.goals||[];
+      S.goals=Array.isArray(remote.goals)?remote.goals.map(normalizeGoal):[];
       S.reviews=Array.isArray(remote.reviews)?remote.reviews:[];
+      S.focusSessions=Array.isArray(remote.focus_sessions)?remote.focus_sessions:[];
+      S.focusSessionsPresent=true;
       S.dailyMissions=remote.daily_missions&&typeof remote.daily_missions==="object"&&!Array.isArray(remote.daily_missions)?remote.daily_missions:{};
       S.customQuotes=Array.isArray(remote.custom_quotes)?remote.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(remote.reminders||{})};
@@ -697,9 +801,13 @@ $("keepLocalVersion").onclick=()=>resolveSyncConflict("local");
 $("useCloudVersion").onclick=()=>resolveSyncConflict("cloud");
 
 async function loadCloud(){
+  S.cloudReady=false;
   const client=S.sb;
   const userId=S.user?.id;
   if(!client||!userId)return;
+  const syncKeyAtStart=pendingSyncKey();
+  const hadPendingSyncAtStart=Boolean(syncKeyAtStart&&localStorage.getItem(syncKeyAtStart)==="1");
+  const initialLocalSnapshot=JSON.parse(JSON.stringify(getData()));
   status("Sincronizando...");
   try{
     const data=await fetchLatestProfile(client,userId);
@@ -707,7 +815,38 @@ async function loadCloud(){
     if(data){
       S.cloudExists=true;
       S.cloudRevision=data.revision||1;
-      if(pendingSyncKey()&&localStorage.getItem(pendingSyncKey())==="1"){
+      const hasNewLocalEditsDuringHydration=
+        !hadPendingSyncAtStart &&
+        syncKeyAtStart &&
+        localStorage.getItem(syncKeyAtStart)==="1" &&
+        JSON.stringify(getData())!==JSON.stringify(initialLocalSnapshot);
+      if(hasNewLocalEditsDuringHydration){
+        if(!S.focusSessionsPresent){
+          S.focusSessions=preserveLegacyFocusSessions(
+            S.focusSessions,
+            false,
+            data.focus_sessions
+          );
+          S.focusSessionsPresent=true;
+          localStorage.setItem(dataKey(),JSON.stringify(getData()));
+        }
+        S.cloudReady=true;
+        showSyncConflict(JSON.parse(JSON.stringify(getData())),data);
+        return;
+      }
+      if(hadPendingSyncAtStart){
+        // Um snapshot criado por uma versão antiga não conhece sessões de foco.
+        // Nesse caso, preserve o histórico remoto em vez de sobrescrevê-lo com [].
+        if(!S.focusSessionsPresent){
+          S.focusSessions=preserveLegacyFocusSessions(
+            S.focusSessions,
+            S.focusSessionsPresent,
+            data.focus_sessions
+          );
+          S.focusSessionsPresent=true;
+          localStorage.setItem(dataKey(),JSON.stringify(getData()));
+        }
+        S.cloudReady=true;
         render();
         cloudSave();
         return;
@@ -715,18 +854,23 @@ async function loadCloud(){
       S.habits=Array.isArray(data.habits)?data.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
       S.checks=data.checks||{};
       S.journal=Array.isArray(data.journal)?data.journal:[];
-      S.goals=Array.isArray(data.goals)?data.goals:[];
+      S.goals=Array.isArray(data.goals)?data.goals.map(normalizeGoal):[];
       S.reviews=Array.isArray(data.reviews)?data.reviews:[];
+      S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[];
+      S.focusSessionsPresent=true;
       S.dailyMissions=data.daily_missions&&typeof data.daily_missions==="object"&&!Array.isArray(data.daily_missions)?data.daily_missions:{};
       S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
+      if(syncKeyAtStart)localStorage.removeItem(syncKeyAtStart);
+      S.cloudReady=true;
       render();
       startReminderChecks();
       status("Conta conectada · dados sincronizados");
     }else{
       S.cloudExists=false;
       S.cloudRevision=1;
+      S.cloudReady=true;
       render();
       status("Conta conectada · preparando sincronização");
       cloudSave();
@@ -740,6 +884,7 @@ async function loadCloud(){
 function handleSignedOut(){
   clearTimeout(timer);
 
+  S.cloudReady=false;
   S.user=null;
   S.cloudConflict=null;
   $("syncConflict").classList.add("hidden");
@@ -758,6 +903,7 @@ function handleSignedIn(user){
 
   clearTimeout(timer);
 
+  S.cloudReady=false;
   S.user=user;
   load();
 
@@ -768,11 +914,12 @@ function handleSignedIn(user){
 }
 
 async function initCloud(){
+  S.cloudReady=false;
   status("Conectando à nuvem...");
 
   try{
     const c=config();
-    const supabaseModule=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+    const supabaseModule=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm");
     createClient=supabaseModule.createClient;
     S.sb=createClient(c.url,c.key);
 
@@ -956,16 +1103,33 @@ $("saveReminders").onclick=async()=>{
   toast("Lembretes atualizados.");
 };
 
-let pomodoroSeconds=300;
+let pomodoroSeconds=Number($("pomodoroDuration").value)*60;
 let pomodoroInterval=null;
+let pomodoroStartedAt=null;
+
 function renderPomodoro(){
   const mm=String(Math.floor(pomodoroSeconds/60)).padStart(2,"0");
   const ss=String(pomodoroSeconds%60).padStart(2,"0");
   $("pomodoroDisplay").textContent=mm+":"+ss;
 }
+
+$("pomodoroDuration").onchange=()=>{
+  if(pomodoroInterval)return;
+  const minutes=Number($("pomodoroDuration").value);
+  if(!FOCUS_DURATIONS.includes(minutes))return;
+  pomodoroSeconds=minutes*60;
+  $("pomodoroStatus").textContent="Pronto quando você estiver.";
+  renderPomodoro();
+};
+
 $("pomodoroStart").onclick=()=>{
   if(pomodoroInterval)return;
-  $("pomodoroStatus").textContent="Cinco minutos dedicados ao próximo passo.";
+  const durationMinutes=Number($("pomodoroDuration").value);
+  if(!FOCUS_DURATIONS.includes(durationMinutes))return toast("Escolha uma duração válida.");
+  pomodoroSeconds=durationMinutes*60;
+  pomodoroStartedAt=new Date().toISOString();
+  $("pomodoroDuration").disabled=true;
+  $("pomodoroStatus").textContent=durationMinutes+" minutos dedicados ao próximo passo.";
   $("pomodoroStart").textContent="Em andamento";
   pomodoroInterval=setInterval(()=>{
     pomodoroSeconds=Math.max(0,pomodoroSeconds-1);
@@ -973,16 +1137,35 @@ $("pomodoroStart").onclick=()=>{
     if(pomodoroSeconds===0){
       clearInterval(pomodoroInterval);
       pomodoroInterval=null;
+      const completedAt=new Date().toISOString();
+      try{
+        S.focusSessions.push(createFocusSession({
+          date:today(),
+          durationMinutes,
+          startedAt:pomodoroStartedAt,
+          completedAt
+        }));
+        if(S.cloudReady)S.focusSessionsPresent=true;
+        save();
+        renderFocusSessions();
+      }catch(error){
+        toast("Sessão concluída, mas não foi possível registrá-la: "+error.message);
+      }
+      pomodoroStartedAt=null;
+      $("pomodoroDuration").disabled=false;
       $("pomodoroStart").textContent="Começar de novo";
-      $("pomodoroStatus").textContent="Você começou. Esse já é um passo de coerência.";
-      toast("Desafio concluído. Bom trabalho!");
+      $("pomodoroStatus").textContent="Você concluiu uma sessão. Esse é um passo de coerência.";
+      toast("Sessão de foco concluída. Bom trabalho!");
     }
   },1000);
 };
+
 $("pomodoroReset").onclick=()=>{
   clearInterval(pomodoroInterval);
   pomodoroInterval=null;
-  pomodoroSeconds=300;
+  pomodoroStartedAt=null;
+  $("pomodoroDuration").disabled=false;
+  pomodoroSeconds=Number($("pomodoroDuration").value)*60;
   $("pomodoroStart").textContent="Começar";
   $("pomodoroStatus").textContent="Pronto quando você estiver.";
   renderPomodoro();
@@ -994,22 +1177,29 @@ $("importBackup").onchange=async(event)=>{
   if(!file)return;
   try{
     if(file.size>10*1024*1024)throw new Error("O backup ultrapassa o limite de 10 MB.");
-    const imported=JSON.parse(await file.text());
-    if(!imported||![undefined,1,2,3].includes(imported.formatVersion)||!Array.isArray(imported.habits)||!imported.checks||typeof imported.checks!=="object"||Array.isArray(imported.checks)||!Array.isArray(imported.journal)||!Array.isArray(imported.goals)||!Array.isArray(imported.reviews)){
-      throw new Error("Formato de backup inválido.");
-    }
+    const imported=validateBackup(JSON.parse(await file.text()));
     if(!confirm("Restaurar este backup vai substituir os dados atuais desta conta/aparelho. Deseja continuar?"))return;
+
     S.habits=imported.habits;
-    S.checks=imported.checks||{};
+    S.checks=imported.checks;
     S.journal=imported.journal;
     S.goals=imported.goals;
     S.reviews=imported.reviews;
-    S.dailyMissions=imported.dailyMissions&&typeof imported.dailyMissions==="object"&&!Array.isArray(imported.dailyMissions)?imported.dailyMissions:{};
-    S.customQuotes=Array.isArray(imported.customQuotes)?imported.customQuotes:["",""];
-    S.reminders=imported.reminders||{enabled:false,morning:"07:00",night:"21:00"};
-    if(save()){render();toast("Backup restaurado.");}
-  }catch(error){toast("Não foi possível restaurar: "+error.message);}
-  finally{event.target.value="";}
+    S.dailyMissions=imported.dailyMissions;
+    S.focusSessions=imported.focusSessions;
+    S.focusSessionsPresent=true;
+    S.customQuotes=imported.customQuotes;
+    S.reminders=imported.reminders;
+
+    if(save()){
+      render();
+      toast("Backup restaurado.");
+    }
+  }catch(error){
+    toast("Não foi possível restaurar: "+error.message);
+  }finally{
+    event.target.value="";
+  }
 };
 
 let reminderInterval=null;

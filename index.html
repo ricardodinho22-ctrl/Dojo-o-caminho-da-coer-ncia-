@@ -142,19 +142,49 @@
         placeholder="Ex.: estudar e praticar 30 minutos por dia">
     </label>
 
+    <label>Prioridade
+      <select id="goalPriority">
+        <option value="normal" selected>Normal</option>
+        <option value="high">Alta</option>
+        <option value="low">Baixa</option>
+      </select>
+    </label>
+
+    <label>Prazo (opcional)
+      <input id="goalDueDate" type="date">
+    </label>
+
+    <label>Etapas da meta (uma por linha, opcional)
+      <textarea id="goalSteps" rows="3" maxlength="3000"
+        placeholder="Ex.: pesquisar opções&#10;Organizar materiais&#10;Executar a primeira etapa"></textarea>
+    </label>
+
     <button class="primary">Adicionar meta</button>
   </form>
 
   <div class="panel pomodoro">
     <small class="gold">DESAFIO DE 5 MINUTOS</small>
     <h2>Comece pequeno</h2>
-    <p class="muted tiny">Escolha uma ação da sua meta e dedique cinco minutos a ela. O objetivo é começar.</p>
+    <p class="muted tiny">Escolha uma ação da sua meta e dedique um período de atenção a ela. O objetivo é começar.</p>
+    <label>Tempo de foco
+      <select id="pomodoroDuration">
+        <option value="5" selected>5 minutos</option>
+        <option value="10">10 minutos</option>
+        <option value="15">15 minutos</option>
+        <option value="25">25 minutos</option>
+      </select>
+    </label>
     <strong id="pomodoroDisplay" class="timer-display">05:00</strong>
     <div class="buttons">
       <button type="button" id="pomodoroStart" class="primary">Começar</button>
       <button type="button" id="pomodoroReset" class="secondary">Reiniciar</button>
     </div>
     <p id="pomodoroStatus" class="tiny muted" aria-live="polite">Pronto quando você estiver.</p>
+    <div class="focus-history">
+      <b>Histórico de foco</b>
+      <p id="focusSessionSummary" class="tiny muted">Nenhuma sessão concluída ainda.</p>
+      <div id="focusSessionHistory"></div>
+    </div>
   </div>
   <div id="goalList"></div>
 </section>
@@ -162,7 +192,7 @@
 <section id="code" class="view">
   <small class="eyebrow">SEUS PRINCÍPIOS</small>
   <h1>Código pessoal</h1>
-  <p class="muted">Versão 2.0 · Caminho da Coerência</p>
+  <p class="muted">Versão 2.5 · Caminho da Coerência</p>
 
   <div class="codeintro">
     <b>誠</b>
@@ -239,6 +269,25 @@
   </form>
 
   <div id="reviewHistory"></div>
+</section>
+
+<section id="timeline" class="view">
+  <small class="eyebrow">HISTÓRICO E APRENDIZADO</small>
+  <h1>Sua <i>evolução</i></h1>
+  <p class="muted">Um registro do caminho percorrido. Observe padrões, reconheça avanços e escolha o próximo passo.</p>
+
+  <div class="panel">
+    <h2>Últimos 7 dias</h2>
+    <div id="weeklyEvolutionSummary"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Últimos 30 dias</h2>
+    <div id="monthlyEvolutionSummary"></div>
+  </div>
+
+  <h2 class="section">Linha do tempo</h2>
+  <div id="timelineList" class="timeline-list"></div>
 </section>
 
 <section id="account" class="view">
@@ -362,6 +411,9 @@
   </button>
   <button class="nav" data-go="goals" aria-label="Metas">
     <b>◎</b><small>Metas</small>
+  </button>
+  <button class="nav" data-go="timeline" aria-label="Evolução">
+    <b>↗</b><small>Evolução</small>
   </button>
   <button class="nav" data-go="code" aria-label="Código pessoal">
     <b>道</b><small>Código</small>
