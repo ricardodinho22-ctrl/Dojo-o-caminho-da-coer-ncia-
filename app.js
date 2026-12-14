@@ -772,7 +772,7 @@ async function initCloud(){
 
   try{
     const c=config();
-    const supabaseModule=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+    const supabaseModule=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm");
     createClient=supabaseModule.createClient;
     S.sb=createClient(c.url,c.key);
 
