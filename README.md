@@ -93,3 +93,8 @@ A branch de desenvolvimento contém melhorias de segurança do cache, dependênc
 ## DOJO 2.5.1 — estabilização em andamento
 
 A branch `dojo-2.5.1-stabilization` parte do commit publicado mais recente, sem alterar a branch de produção. Esta rodada corrige o temporizador de foco para calcular o tempo restante pelo prazo absoluto (incluindo a retomada ao voltar ao aplicativo) e preserva o histórico de conclusões de metas e etapas quando são reabertas. A publicação depende de CI e testes manuais em Android; o encerramento do processo pelo sistema operacional ainda exige validação específica.
+
+
+### Validação automatizada DOJO 2.5.1
+
+A branch de estabilização passou no GitHub Actions: sintaxe aprovada e **30 testes aprovados, 0 falhas** (run [49321482046](https://github.com/ricardodinho22-ctrl/Dojo-o-caminho-da-coer-ncia-/actions/runs/49321482046)). Isso não substitui a validação manual no Android. O PR #2 permanece em rascunho e não foi mesclado.
