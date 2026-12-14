@@ -69,3 +69,39 @@
 3. Implementar validação robusta de backup em módulo isolado, com testes para JSON malformado, estrutura inválida, tipos, limites e versões anteriores.
 4. Testar e fortalecer o fluxo de sincronização e conflito sem alterar dados reais.
 5. Só então avançar para objetivos com etapas, prioridades e prazos, Pomodoro configurável, linha do tempo, relatórios e internacionalização.
+
+
+### Segunda alteração desta rodada — validação de backup
+
+6. `backup.js`
+   - Novo módulo puro de validação e normalização de backups.
+   - Aceita os formatos legados 1, 2 e 3, além de arquivos sem `formatVersion` que já eram aceitos pelo aplicativo.
+   - Valida tipos e limites de hábitos, marcações, diário, metas, revisões, missões, frases pessoais e lembretes.
+   - Verifica datas reais (não apenas o padrão textual), horários e estados das missões.
+   - Normaliza campos opcionais ausentes sem descartar dados extras de futuras extensões.
+   - Não grava nada no armazenamento; a interface só altera os dados depois da validação e da confirmação do usuário.
+
+7. `app.js`
+   - Restauração passa a chamar `validateBackup` antes de modificar o estado da aplicação.
+   - Mantido o limite de 10 MB e a confirmação explícita de substituição.
+
+8. `sw.js`
+   - Novo módulo `backup.js` incluído no shell estático do PWA.
+
+9. `tests/dojo.test.js`
+   - Testes de compatibilidade com backup antigo, backup atual com missão arquivada e rejeição de dados malformados, datas impossíveis, estados inválidos e frases acima do limite.
+
+### CI após a validação de backup
+
+- Workflow: `DOJO validation`.
+- Branch: `dojo-2.5-dev`.
+- Commit validado: `dd13a96ef5c89cdf6b1e447b3c21e9b2c9362f7b`.
+- Resultado: **success**.
+- Verificação de sintaxe JavaScript: aprovada.
+- Testes automatizados: 16 testes aprovados (13 anteriores + 3 de backup).
+- Uma execução intermediária falhou porque ainda testava a localização antiga da validação; o teste foi atualizado para verificar o novo módulo e a execução subsequente passou.
+
+### Próxima etapa
+
+- Expandir o modelo de metas com etapas, prioridade e prazo, mantendo compatibilidade com metas antigas.
+- Depois integrar Pomodoro configurável e registro de sessões, linha do tempo e relatórios.
