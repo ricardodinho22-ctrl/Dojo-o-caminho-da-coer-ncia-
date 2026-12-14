@@ -400,3 +400,12 @@ test("cloud writes wait until the initial profile hydration is complete", async 
   assert.match(app, /async function loadCloud\(\)\{\s*S\.cloudReady=false/);
   assert.match(app, /S\.cloudReady=true;\s*render\(\);\s*cloudSave\(\);/);
 });
+
+test("cloud hydration distinguishes pre-existing offline changes from edits made while loading", async () => {
+  const app = await read("../app.js");
+  assert.match(app, /const hadPendingSyncAtStart=Boolean\(syncKeyAtStart&&localStorage\.getItem\(syncKeyAtStart\)==="1"\)/);
+  assert.match(app, /const initialLocalSnapshot=JSON\.parse\(JSON\.stringify\(getData\(\)\)\)/);
+  assert.match(app, /hasNewLocalEditsDuringHydration/);
+  assert.match(app, /showSyncConflict\(JSON\.parse\(JSON\.stringify\(getData\(\)\)\),data\)/);
+  assert.match(app, /localStorage\.removeItem\(syncKeyAtStart\)/);
+});
