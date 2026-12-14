@@ -175,3 +175,15 @@
 - Verificar disponibilidade da proteção contra senhas vazadas no plano Supabase.
 - Internacionalização e catálogo arquitetural do Plus ainda não implementados.
 - Revisão jurídica e teste beta fechado permanecem pendentes.
+
+
+### Preparação de Plus e internacionalização
+
+- Criados `DOJO_PLUS_ARCHITECTURE.md` e `I18N_ROADMAP.md` nesta branch de desenvolvimento.
+- O Plus permanece apenas documentado; não há billing, entitlements ativos, paywall ou bloqueio.
+- Internacionalização permanece planejada; nenhuma tradução parcial foi ativada.
+- O README aponta para os dois documentos.
+
+### Nota de controle de branches
+
+Dois documentos de planejamento foram inicialmente gravados na branch padrão `main` por omissão do parâmetro de branch. Foram removidos imediatamente por commits de reversão; os arquivos finais existem somente em `dojo-2.5-dev`. Nenhum arquivo de aplicação foi alterado em `main`. A branch de publicação `Versao-2.0` não foi modificada nesta operação.
