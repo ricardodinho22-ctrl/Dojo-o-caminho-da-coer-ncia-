@@ -2,6 +2,7 @@
 import { dailyQuotes } from "./reflections.js";
 import { validateBackup } from "./backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
+import { createFocusSession, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
 
 let createClient=null;
@@ -67,6 +68,7 @@ const S={
   goals:[],
   reviews:[],
   dailyMissions:{},
+  focusSessions:[],
   customQuotes:["",""],
   reminders:{enabled:false,morning:"07:00",night:"21:00"},
   sb:null,
@@ -97,6 +99,7 @@ function getData(){
     goals:S.goals,
     reviews:S.reviews,
     dailyMissions:S.dailyMissions,
+    focusSessions:S.focusSessions,
     customQuotes:S.customQuotes,
     reminders:S.reminders
   };
@@ -114,6 +117,7 @@ function load(){
     S.journal=d.journal||[];
     S.goals=Array.isArray(d.goals)?d.goals.map(normalizeGoal):[];
     S.reviews=Array.isArray(d.reviews)?d.reviews:[];
+    S.focusSessions=Array.isArray(d.focusSessions)?d.focusSessions:[];
     S.dailyMissions=d.dailyMissions&&typeof d.dailyMissions==="object"&&!Array.isArray(d.dailyMissions)?d.dailyMissions:{};
     S.customQuotes=Array.isArray(d.customQuotes)?d.customQuotes:["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00",...(d.reminders||{})};
@@ -123,6 +127,7 @@ function load(){
     S.journal=[];
     S.goals=[];
     S.reviews=[];
+    S.focusSessions=[];
     S.dailyMissions={};
     S.customQuotes=["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00"};
@@ -574,7 +579,7 @@ $("reviewForm").onsubmit=e=>{
 $("export").onclick=()=>{
   const blob=new Blob([
     JSON.stringify({
-      formatVersion:3,
+      formatVersion:4,
       exportedAt:new Date().toISOString(),
       habits:S.habits,
       checks:S.checks,
@@ -582,6 +587,7 @@ $("export").onclick=()=>{
       goals:S.goals,
       reviews:S.reviews,
       dailyMissions:S.dailyMissions,
+      focusSessions:S.focusSessions,
       customQuotes:S.customQuotes,
       reminders:S.reminders
     },null,2)
@@ -620,8 +626,8 @@ async function fetchLatestProfile(client,userId){
 }
 
 function profilePayload(userId,snapshot,revision){
-  const {customQuotes,dailyMissions,...profileData}=snapshot;
-  return {user_id:userId,...profileData,daily_missions:dailyMissions||{},custom_quotes:customQuotes,revision,updated_at:new Date().toISOString()};
+  const {customQuotes,dailyMissions,focusSessions,...profileData}=snapshot;
+  return {user_id:userId,...profileData,daily_missions:dailyMissions||{},focus_sessions:focusSessions||[],custom_quotes:customQuotes,revision,updated_at:new Date().toISOString()};
 }
 
 function showSyncConflict(localSnapshot,remoteProfile){
@@ -702,6 +708,7 @@ async function resolveSyncConflict(choice){
       S.journal=remote.journal||[];
       S.goals=Array.isArray(remote.goals)?remote.goals.map(normalizeGoal):[];
       S.reviews=Array.isArray(remote.reviews)?remote.reviews:[];
+      S.focusSessions=Array.isArray(remote.focus_sessions)?remote.focus_sessions:[];
       S.dailyMissions=remote.daily_missions&&typeof remote.daily_missions==="object"&&!Array.isArray(remote.daily_missions)?remote.daily_missions:{};
       S.customQuotes=Array.isArray(remote.custom_quotes)?remote.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(remote.reminders||{})};
@@ -760,6 +767,7 @@ async function loadCloud(){
       S.journal=Array.isArray(data.journal)?data.journal:[];
       S.goals=Array.isArray(data.goals)?data.goals.map(normalizeGoal):[];
       S.reviews=Array.isArray(data.reviews)?data.reviews:[];
+      S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[];
       S.dailyMissions=data.daily_missions&&typeof data.daily_missions==="object"&&!Array.isArray(data.daily_missions)?data.daily_missions:{};
       S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
@@ -1046,6 +1054,7 @@ $("importBackup").onchange=async(event)=>{
     S.goals=imported.goals;
     S.reviews=imported.reviews;
     S.dailyMissions=imported.dailyMissions;
+    S.focusSessions=imported.focusSessions;
     S.customQuotes=imported.customQuotes;
     S.reminders=imported.reminders;
 
