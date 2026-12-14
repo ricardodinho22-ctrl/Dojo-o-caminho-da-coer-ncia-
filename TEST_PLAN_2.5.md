@@ -93,3 +93,11 @@ Este roteiro separa CI automatizado, verificações no Supabase e testes manuais
 ## Critério de aprovação do beta
 
 Não publicar enquanto houver perda de dados, falha de isolamento entre contas, erro crítico de autenticação, backup que corrompa dados, conflito que sobrescreva silenciosamente ou falha grave no PWA. A aprovação do CI não substitui testes reais.
+
+
+## 11. Migração de dados e timestamps (adicionado)
+1. Preparar um perfil de teste com sessões de foco na nuvem e um snapshot local antigo sem a propriedade `focusSessions`, com sincronização pendente.
+2. Confirmar que a primeira sincronização preserva todas as sessões remotas.
+3. Repetir com um snapshot local que já contenha sessões próprias e confirmar que o histórico local é preservado.
+4. Restaurar backup com timestamps válidos de metas e etapas.
+5. Confirmar rejeição de backup com `completedAt`, `createdAt` ou `updatedAt` malformados, sem alterar os dados existentes antes da validação.
