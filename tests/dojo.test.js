@@ -122,3 +122,28 @@ test("backup v3 includes daily missions and accepts previous formats", async () 
   assert.match(app, /dailyMissions:S\.dailyMissions/);
   assert.match(app, /\[undefined,1,2,3\]/);
 });
+
+
+test("the Supabase browser SDK is pinned to an exact tested version", async () => {
+  const app = await read("../app.js");
+  assert.match(app, /@supabase\/supabase-js@2\.120\.0\/\+esm/);
+  assert.doesNotMatch(app, /@supabase\/supabase-js@2\/\+esm/);
+});
+
+test("the service worker never caches cross-origin or non-static API responses", async () => {
+  const sw = await read("../sw.js");
+  assert.match(sw, /url\.origin !== self\.location\.origin/);
+  assert.match(sw, /APP_URLS\.has\(url\.href\)/);
+  assert.match(sw, /key\.startsWith\("dojo-cache-"/);
+  assert.match(sw, /request\.mode === "navigate"/);
+  assert.doesNotMatch(sw, /caches\.match\(event\.request\)/);
+});
+
+test("account deletion endpoint restricts browser origins and verifies the user token", async () => {
+  const fn = await read("../supabase/functions/delete-account/index.ts");
+  assert.match(fn, /ALLOWED_ORIGINS/);
+  assert.match(fn, /https:\/\/ricardodinho22-ctrl\.github\.io/);
+  assert.doesNotMatch(fn, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/);
+  assert.match(fn, /auth\.getUser\(accessToken\)/);
+  assert.match(fn, /auth\.admin\.deleteUser\(user\.id\)/);
+});
