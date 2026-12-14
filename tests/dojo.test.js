@@ -368,3 +368,25 @@ test("legacy local data inherits cloud focus history without overwriting known l
   assert.deepEqual(preserveLegacyFocusSessions(localHistory, true, cloudHistory), localHistory);
   assert.deepEqual(preserveLegacyFocusSessions([], false, null), []);
 });
+
+test("backup rejects malformed goal and step completion timestamps", () => {
+  const base = {
+    formatVersion: 4,
+    habits: [{ id: "h0", name: "Hábito", custom: false }],
+    checks: {},
+    journal: [],
+    goals: [{
+      id: "g1", title: "Meta", next: "Agir", done: true,
+      completedAt: "2026-12-14T10:00:00.000Z",
+      steps: [{ id: "s1", title: "Etapa", done: true, completedAt: "2026-12-14T09:00:00.000Z" }]
+    }],
+    reviews: []
+  };
+  assert.doesNotThrow(() => validateBackup(base));
+  assert.throws(() => validateBackup({
+    ...base, goals: [{ ...base.goals[0], completedAt: "ontem" }]
+  }), /completedAt: horário inválido/);
+  assert.throws(() => validateBackup({
+    ...base, goals: [{ ...base.goals[0], steps: [{ ...base.goals[0].steps[0], completedAt: "ontem" }] }]
+  }), /horário da etapa: horário inválido/);
+});
