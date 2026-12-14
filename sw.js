@@ -1,4 +1,4 @@
-const CACHE = "dojo-cache-v2-10";
+const CACHE = "dojo-cache-v2-11";
 
 const FILES = [
   "./",
@@ -9,6 +9,7 @@ const FILES = [
   "./backup.js",
   "./goals.js",
   "./focus.js",
+  "./pomodoro.js",
   "./timeline.js",
   "./reflections.js",
   "./manifest.webmanifest",

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dojo-2.5-dev
+      - dojo-2.5.1-stabilization
       - Versao-2.0
   pull_request:
     branches:
@@ -28,6 +29,7 @@ jobs:
           node --check backup.js
           node --check goals.js
           node --check focus.js
+          node --check pomodoro.js
           node --check timeline.js
           node --check reflections.js
           node --check sw.js
