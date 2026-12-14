@@ -240,3 +240,14 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - O estado de presença do campo local não é marcado prematuramente antes de a hidratação inicial terminar.
 - O teste comportamental cobre a combinação e a deduplicação dos históricos.
 - A suíte continua com 27 testes declarados; execução de CI após as alterações ainda não confirmada.
+
+
+## DOJO 2.5.1 — rodada de estabilização
+
+- Criada a branch `dojo-2.5.1-stabilization` diretamente do commit publicado `13cb57ba586f0d3da8d423550a4fc49ea7678a06`; a branch de produção e a branch de desenvolvimento anterior foram preservadas.
+- Pomodoro: o visor agora calcula segundos restantes a partir de um horário final absoluto, atualiza imediatamente quando o aplicativo volta ao primeiro plano e registra o horário previsto de conclusão. Isso evita acumular atraso por callbacks de `setInterval` limitados em segundo plano. Não garante execução de JavaScript se o Android encerrar o processo; esse cenário permanece para teste específico.
+- Metas e etapas: adicionados históricos de conclusão. Reabrir uma meta ou etapa não apaga o timestamp anterior; novas conclusões são acrescentadas. A linha do tempo e o resumo do período contabilizam cada conclusão, mantendo compatibilidade com registros antigos que só possuem `completedAt`.
+- PWA: cache atualizado para `dojo-cache-v2-11` e novo módulo `pomodoro.js` incluído no shell estático.
+- CI: workflow passa a executar também na branch de estabilização e verifica a sintaxe de `pomodoro.js`.
+- Versão do pacote atualizada para 2.5.1. Nenhuma alteração foi feita em Supabase, migrações, dados de usuário ou branch de produção.
+- Testes novos cobrem cálculo do prazo absoluto, retorno do segundo plano, histórico repetido de metas/etapas e contagem na linha do tempo. A aprovação final depende da execução do GitHub Actions.
