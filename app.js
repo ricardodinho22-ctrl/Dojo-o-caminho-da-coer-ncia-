@@ -167,6 +167,21 @@ function renderPersonalSettings(){
   $("nightReminder").value=S.reminders.night||"21:00";
 }
 
+function renderFocusSessions(){
+  const host=$("focusSessionHistory");
+  if(!host)return;
+  const summary=summarizeFocusSessions(S.focusSessions);
+  $("focusSessionSummary").textContent=summary.count
+    ?summary.count+" sessão(ões) concluída(s) · "+summary.minutes+" minutos de foco"
+    :"Nenhuma sessão concluída ainda.";
+  host.innerHTML=S.focusSessions.slice(-10).reverse().map(session=>`
+    <div class="focus-session">
+      <b>${session.durationMinutes} minutos</b>
+      <small>${dateLabel(session.date)} · ${new Date(session.completedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small>
+    </div>
+  `).join("")||'<p class="muted tiny">Suas sessões concluídas aparecerão aqui.</p>';
+}
+
 function toast(t){
   $("toast").textContent=t;
   $("toast").classList.add("show");
@@ -345,6 +360,7 @@ function render(){
   renderDailyMission();
   renderQuote();
   renderPersonalSettings();
+  renderFocusSessions();
 
   $("journalHistory").innerHTML=S.journal.slice().reverse().map(j=>`
     <div class="history">
@@ -1007,16 +1023,33 @@ $("saveReminders").onclick=async()=>{
   toast("Lembretes atualizados.");
 };
 
-let pomodoroSeconds=300;
+let pomodoroSeconds=Number($("pomodoroDuration").value)*60;
 let pomodoroInterval=null;
+let pomodoroStartedAt=null;
+
 function renderPomodoro(){
   const mm=String(Math.floor(pomodoroSeconds/60)).padStart(2,"0");
   const ss=String(pomodoroSeconds%60).padStart(2,"0");
   $("pomodoroDisplay").textContent=mm+":"+ss;
 }
+
+$("pomodoroDuration").onchange=()=>{
+  if(pomodoroInterval)return;
+  const minutes=Number($("pomodoroDuration").value);
+  if(!FOCUS_DURATIONS.includes(minutes))return;
+  pomodoroSeconds=minutes*60;
+  $("pomodoroStatus").textContent="Pronto quando você estiver.";
+  renderPomodoro();
+};
+
 $("pomodoroStart").onclick=()=>{
   if(pomodoroInterval)return;
-  $("pomodoroStatus").textContent="Cinco minutos dedicados ao próximo passo.";
+  const durationMinutes=Number($("pomodoroDuration").value);
+  if(!FOCUS_DURATIONS.includes(durationMinutes))return toast("Escolha uma duração válida.");
+  pomodoroSeconds=durationMinutes*60;
+  pomodoroStartedAt=new Date().toISOString();
+  $("pomodoroDuration").disabled=true;
+  $("pomodoroStatus").textContent=durationMinutes+" minutos dedicados ao próximo passo.";
   $("pomodoroStart").textContent="Em andamento";
   pomodoroInterval=setInterval(()=>{
     pomodoroSeconds=Math.max(0,pomodoroSeconds-1);
@@ -1024,16 +1057,34 @@ $("pomodoroStart").onclick=()=>{
     if(pomodoroSeconds===0){
       clearInterval(pomodoroInterval);
       pomodoroInterval=null;
+      const completedAt=new Date().toISOString();
+      try{
+        S.focusSessions.push(createFocusSession({
+          date:today(),
+          durationMinutes,
+          startedAt:pomodoroStartedAt,
+          completedAt
+        }));
+        save();
+        renderFocusSessions();
+      }catch(error){
+        toast("Sessão concluída, mas não foi possível registrá-la: "+error.message);
+      }
+      pomodoroStartedAt=null;
+      $("pomodoroDuration").disabled=false;
       $("pomodoroStart").textContent="Começar de novo";
-      $("pomodoroStatus").textContent="Você começou. Esse já é um passo de coerência.";
-      toast("Desafio concluído. Bom trabalho!");
+      $("pomodoroStatus").textContent="Você concluiu uma sessão. Esse é um passo de coerência.";
+      toast("Sessão de foco concluída. Bom trabalho!");
     }
   },1000);
 };
+
 $("pomodoroReset").onclick=()=>{
   clearInterval(pomodoroInterval);
   pomodoroInterval=null;
-  pomodoroSeconds=300;
+  pomodoroStartedAt=null;
+  $("pomodoroDuration").disabled=false;
+  pomodoroSeconds=Number($("pomodoroDuration").value)*60;
   $("pomodoroStart").textContent="Começar";
   $("pomodoroStatus").textContent="Pronto quando você estiver.";
   renderPomodoro();
