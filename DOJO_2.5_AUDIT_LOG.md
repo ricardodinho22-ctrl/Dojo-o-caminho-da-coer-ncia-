@@ -201,3 +201,14 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - Verificação posterior confirmou estado `ACTIVE`, versão 4 e `verify_jwt=true`.
 - O código valida o JWT, só apaga o usuário autenticado, não expõe detalhes internos de erro e rejeita origins fora da allowlist.
 - **Ainda não foi feito teste funcional de preflight CORS nem exclusão com conta descartável.** A implantação foi confirmada, mas o fluxo real no navegador permanece pendente de teste.
+
+
+### Auditoria adicional de integridade — migração de sessões e backups
+
+- Foi identificada uma condição de risco para snapshots locais antigos sem o campo `focusSessions`: eles poderiam enviar `[]` e substituir histórico já salvo na nuvem.
+- A migração agora usa a função pura `preserveLegacyFocusSessions`: snapshots legados herdam o histórico remoto; snapshots que já possuem o campo mantêm seu histórico local.
+- A presença do campo não é marcada como verdadeira por um salvamento genérico. Ela passa a ser verdadeira ao carregar a nuvem, importar backup ou concluir uma sessão de foco.
+- Foi incluído teste comportamental da função de migração e o teste de sincronização foi ajustado para verificar o uso do helper.
+- A validação de backup passou a rejeitar timestamps inválidos de conclusão de metas e etapas, mantendo compatibilidade quando esses campos opcionais estão ausentes.
+- A suíte contém agora 25 casos declarados. A consulta ao GitHub não retornou uma execução de Actions nem status de checks para os commits mais recentes; portanto, **não há confirmação de CI executado após essas alterações**.
+- A branch `Versao-2.0` continua sem alterações; não houve publicação da versão 2.5 nem alteração adicional de dados no Supabase nesta etapa.
