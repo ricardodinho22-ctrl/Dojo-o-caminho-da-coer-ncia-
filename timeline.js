@@ -41,15 +41,21 @@ export function buildTimeline(data = {}, limit = 40) {
   }
 
   for (const goal of Array.isArray(data.goals) ? data.goals : []) {
-    if (goal.completedAt) {
-      const date = String(goal.completedAt).slice(0, 10);
-      add(date, "goal", "Meta concluída", goal.title, goal.completedAt, "goal-" + goal.id);
-    }
+    const goalHistory = Array.isArray(goal.completionHistory) && goal.completionHistory.length
+      ? goal.completionHistory
+      : (goal.completedAt ? [{ completedAt: goal.completedAt }] : []);
+    goalHistory.forEach((entry, index) => {
+      const timestamp = entry.completedAt;
+      add(String(timestamp || "").slice(0, 10), "goal", "Meta concluída", goal.title, timestamp, "goal-" + goal.id + "-" + index);
+    });
     for (const step of Array.isArray(goal.steps) ? goal.steps : []) {
-      if (step.done && step.completedAt) {
-        const date = String(step.completedAt).slice(0, 10);
-        add(date, "step", "Etapa concluída", step.title, step.completedAt, "step-" + goal.id + "-" + step.id);
-      }
+      const stepHistory = Array.isArray(step.completionHistory) && step.completionHistory.length
+        ? step.completionHistory
+        : (step.completedAt ? [{ completedAt: step.completedAt }] : []);
+      stepHistory.forEach((entry, index) => {
+        const timestamp = entry.completedAt;
+        add(String(timestamp || "").slice(0, 10), "step", "Etapa concluída", step.title, timestamp, "step-" + goal.id + "-" + step.id + "-" + index);
+      });
     }
   }
 
@@ -99,9 +105,12 @@ export function summarizePeriod(data = {}, days = 7, today) {
 
   const journalEntries = (Array.isArray(data.journal) ? data.journal : []).filter(item => inRange(item.date)).length;
   const reviews = (Array.isArray(data.reviews) ? data.reviews : []).filter(item => inRange(item.date)).length;
-  const goalsCompleted = (Array.isArray(data.goals) ? data.goals : []).filter(goal =>
-    goal.done && inRange(String(goal.completedAt || "").slice(0, 10))
-  ).length;
+  const goalsCompleted = (Array.isArray(data.goals) ? data.goals : []).reduce((total, goal) => {
+    const history = Array.isArray(goal.completionHistory) && goal.completionHistory.length
+      ? goal.completionHistory
+      : (goal.completedAt ? [{ completedAt: goal.completedAt }] : []);
+    return total + history.filter(entry => inRange(String(entry.completedAt || "").slice(0, 10))).length;
+  }, 0);
   const focusSessions = (Array.isArray(data.focusSessions) ? data.focusSessions : []).filter(item => inRange(item.date));
   const missionsCompleted = Object.values(data.dailyMissions || {}).filter(mission =>
     mission?.closing?.completed === true && inRange(mission.date)
