@@ -81,7 +81,7 @@ A versão 2.5 prepara a evolução arquitetural, mas não ativa cobrança, assin
 
 - `npm test` executa os testes automatizados do projeto.
 - GitHub Actions valida sintaxe JavaScript e executa a suíte na branch `dojo-2.5-dev`.
-- Consulte `DOJO_2.5_SCOPE.md`, `DOJO_2.5_AUDIT_LOG.md` e `TEST_PLAN_2.5.md` para escopo, decisões, riscos e roteiro de validação.
+- Consulte `DOJO_2.5_SCOPE.md`, `DOJO_2.5_AUDIT_LOG.md` e `TEST_PLAN_2.5.md` para escopo, decisões, riscos e roteiro de validação. `DOJO_PLUS_ARCHITECTURE.md` registra a preparação comercial futura sem ativação, e `I18N_ROADMAP.md` registra o plano de internacionalização ainda pendente.
 
 ## Estado atual
 
