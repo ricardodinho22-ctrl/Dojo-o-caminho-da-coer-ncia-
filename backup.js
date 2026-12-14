@@ -1,3 +1,4 @@
+import { createFocusSession } from "./focus.js";
 import { normalizeGoal } from "./goals.js";
 
 // Validação e normalização de backups do DOJO.
@@ -64,7 +65,7 @@ function validateMission(mission, key) {
 export function validateBackup(input) {
   requireCondition(isRecord(input), "O arquivo não contém um objeto JSON válido.");
   requireCondition(
-    [undefined, 1, 2, 3].includes(input.formatVersion),
+    [undefined, 1, 2, 3, 4].includes(input.formatVersion),
     "Versão de backup não reconhecida."
   );
 
@@ -144,6 +145,10 @@ export function validateBackup(input) {
     validateMission(mission, key);
   }
 
+  const focusSessions = input.focusSessions === undefined ? [] : input.focusSessions;
+  requireCondition(Array.isArray(focusSessions) && focusSessions.length <= 20000, "Histórico de foco inválido ou muito grande.");
+  const normalizedFocusSessions = focusSessions.map(session => createFocusSession(session));
+
   const customQuotes = input.customQuotes === undefined ? ["", ""] : input.customQuotes;
   requireCondition(Array.isArray(customQuotes) && customQuotes.length <= 2, "Frases pessoais inválidas.");
   for (const [index, quote] of customQuotes.entries()) {
@@ -162,6 +167,7 @@ export function validateBackup(input) {
     ...input,
     goals: input.goals.map(normalizeGoal),
     dailyMissions,
+    focusSessions: normalizedFocusSessions,
     customQuotes: [customQuotes[0] || "", customQuotes[1] || ""],
     reminders
   };
