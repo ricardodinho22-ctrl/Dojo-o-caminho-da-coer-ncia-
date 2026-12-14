@@ -1,7 +1,6 @@
+const CACHE = "dojo-cache-v2-8";
 
-const CACHE="dojo-cache-v2-7";
-
-const FILES=[
+const FILES = [
   "./",
   "./index.html",
   "./styles.css",
@@ -14,38 +13,74 @@ const FILES=[
   "./terms.html"
 ];
 
-self.addEventListener("install",event=>{
+const APP_URLS = new Set(
+  FILES
+    .filter(path => path !== "./")
+    .map(path => new URL(path, self.location).href)
+);
+
+const INDEX_URL = new URL("./index.html", self.location).href;
+
+self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache=>cache.addAll(FILES))
-      .then(()=>self.skipWaiting())
+      .then(cache => cache.addAll(FILES))
+      .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener("activate",event=>{
+self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys=>Promise.all(
+      .then(keys => Promise.all(
         keys
-          .filter(key=>key!==CACHE)
-          .map(key=>caches.delete(key))
+          .filter(key => key.startsWith("dojo-cache-") && key !== CACHE)
+          .map(key => caches.delete(key))
       ))
-      .then(()=>self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("fetch",event=>{
-  if(event.request.method!=="GET")return;
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+
+  // Nunca armazenar respostas de APIs, autenticação, perfis ou outros domínios.
+  if (url.origin !== self.location.origin) return;
+
+  // Navegações usam rede primeiro e somente o shell público como fallback offline.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const cachedShell = await caches.match(INDEX_URL);
+        return cachedShell || new Response("DOJO indisponível offline.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      })
+    );
+    return;
+  }
+
+  // Cache restrito aos arquivos estáticos explicitamente listados acima.
+  if (!APP_URLS.has(url.href)) return;
 
   event.respondWith(
-    fetch(event.request)
-      .then(response=>{
-        if(response&&response.ok){
-          const copy=response.clone();
-          caches.open(CACHE).then(cache=>cache.put(event.request,copy));
+    caches.match(request).then(cached => {
+      if (cached) return cached;
+
+      return fetch(request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(request, copy));
         }
         return response;
-      })
-      .catch(()=>caches.match(event.request).then(cached=>cached||caches.match("./index.html")))
+      }).catch(() => new Response("Recurso indisponível offline.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+      }));
+    })
   );
 });
