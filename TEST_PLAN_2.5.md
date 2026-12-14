@@ -117,3 +117,5 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 3. Confirmar que o aplicativo apresenta o conflito e não substitui a edição local.
 4. Escolher explicitamente a versão local e confirmar que a gravação respeita a revisão remota.
 5. Repetir escolhendo a versão da nuvem e confirmar que a edição local é descartada somente após confirmação explícita.
+
+6. Em uma conta com snapshot legado e histórico remoto, concluir uma sessão de foco enquanto a consulta inicial ainda está pendente. Confirmar que a sincronização mantém o histórico remoto e acrescenta a sessão recém-concluída sem duplicatas.
