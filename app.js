@@ -1200,8 +1200,6 @@ $("pomodoroReset").onclick=()=>{
   renderPomodoro();
 };
 renderPomodoro();
-};
-renderPomodoro();
 
 $("importBackup").onchange=async(event)=>{
   const file=event.target.files?.[0];
