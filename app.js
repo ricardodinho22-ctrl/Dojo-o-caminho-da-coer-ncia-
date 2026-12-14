@@ -1,6 +1,7 @@
 
 import { dailyQuotes } from "./reflections.js";
 import { validateBackup } from "./backup.js";
+import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
 
 let createClient=null;
@@ -111,7 +112,7 @@ function load(){
 
     S.checks=d.checks||{};
     S.journal=d.journal||[];
-    S.goals=d.goals||[];
+    S.goals=Array.isArray(d.goals)?d.goals.map(normalizeGoal):[];
     S.reviews=Array.isArray(d.reviews)?d.reviews:[];
     S.dailyMissions=d.dailyMissions&&typeof d.dailyMissions==="object"&&!Array.isArray(d.dailyMissions)?d.dailyMissions:{};
     S.customQuotes=Array.isArray(d.customQuotes)?d.customQuotes:["",""];
@@ -365,14 +366,45 @@ function render(){
     ?personalQuotes.map(q=>`<blockquote class="personal-code-quote">“${esc(q.trim())}”</blockquote>`).join("")
     :'<p class="muted tiny">Suas frases pessoais aparecerão aqui depois que você cadastrá-las nas configurações.</p>';
 
-  $("goalList").innerHTML=S.goals.map(g=>`
-    <div class="goal">
-      <b>${esc(g.title)}</b>
-      <p>Próxima ação: ${esc(g.next)}</p>
-      <button class="secondary" data-toggle="${esc(g.id)}">${g.done?"Reabrir":"Concluir"}</button>
-      <button class="secondary" data-del="${esc(g.id)}">Excluir</button>
-    </div>
-  `).join("");
+  $("goalList").innerHTML=S.goals.map(g=>{
+    const progress=getGoalProgress(g);
+    const priorityLabels={low:"Baixa",normal:"Normal",high:"Alta"};
+    const steps=g.steps.map(step=>`
+      <label class="goal-step">
+        <input type="checkbox" data-goal-step="${esc(step.id)}" data-goal-id="${esc(g.id)}" ${step.done?"checked":""}>
+        <span>${esc(step.title)}</span>
+      </label>
+    `).join("");
+    return `
+      <div class="goal">
+        <div class="row">
+          <b>${esc(g.title)}</b>
+          <small class="goal-priority priority-${esc(g.priority)}">${priorityLabels[g.priority]}</small>
+        </div>
+        <p>Próxima ação: ${esc(g.next)}</p>
+        <p class="tiny muted">${g.dueDate?"Prazo: "+dateLabel(g.dueDate):"Sem prazo definido"} · ${progress.completed}/${progress.total} etapas · ${progress.percentage}%</p>
+        <div class="goal-steps">${steps}</div>
+        <div class="buttons">
+          <button class="secondary" data-toggle="${esc(g.id)}">${g.done?"Reabrir":"Concluir"}</button>
+          <button class="secondary" data-del="${esc(g.id)}">Excluir</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.querySelectorAll("[data-goal-step]").forEach(input=>input.onchange=()=>{
+    const goal=S.goals.find(item=>item.id===input.dataset.goalId);
+    if(!goal)return;
+    try{
+      const updated=toggleGoalStep(goal,input.dataset.goalStep);
+      S.goals=S.goals.map(item=>item.id===updated.id?updated:item);
+      save();
+      render();
+    }catch(error){
+      toast(error.message);
+      render();
+    }
+  });
 
   document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>{
     const g=S.goals.find(x=>x.id===b.dataset.toggle);
@@ -492,12 +524,22 @@ $("journalForm").onsubmit=e=>{
 $("goalForm").onsubmit=e=>{
   e.preventDefault();
 
-  S.goals.push({
-    id:crypto.randomUUID(),
-    title:$("goalTitle").value.trim(),
-    next:$("goalNext").value.trim(),
-    done:false
-  });
+  try{
+    const steps=$("goalSteps").value
+      .split("\n")
+      .map(value=>value.trim())
+      .filter(Boolean);
+    S.goals.push(createGoal({
+      title:$("goalTitle").value,
+      next:$("goalNext").value,
+      priority:$("goalPriority").value,
+      dueDate:$("goalDueDate").value||null,
+      steps
+    }));
+  }catch(error){
+    toast(error.message);
+    return;
+  }
 
   e.target.reset();
   save();
@@ -658,7 +700,7 @@ async function resolveSyncConflict(choice){
       S.habits=Array.isArray(remote.habits)?remote.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
       S.checks=remote.checks||{};
       S.journal=remote.journal||[];
-      S.goals=remote.goals||[];
+      S.goals=Array.isArray(remote.goals)?remote.goals.map(normalizeGoal):[];
       S.reviews=Array.isArray(remote.reviews)?remote.reviews:[];
       S.dailyMissions=remote.daily_missions&&typeof remote.daily_missions==="object"&&!Array.isArray(remote.daily_missions)?remote.daily_missions:{};
       S.customQuotes=Array.isArray(remote.custom_quotes)?remote.custom_quotes:["",""];
@@ -716,7 +758,7 @@ async function loadCloud(){
       S.habits=Array.isArray(data.habits)?data.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
       S.checks=data.checks||{};
       S.journal=Array.isArray(data.journal)?data.journal:[];
-      S.goals=Array.isArray(data.goals)?data.goals:[];
+      S.goals=Array.isArray(data.goals)?data.goals.map(normalizeGoal):[];
       S.reviews=Array.isArray(data.reviews)?data.reviews:[];
       S.dailyMissions=data.daily_missions&&typeof data.daily_missions==="object"&&!Array.isArray(data.daily_missions)?data.daily_missions:{};
       S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
