@@ -3,6 +3,7 @@ import { getDailyQuote } from "./reflections.js";
 import { validateBackup, preserveLegacyFocusSessions } from "./backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
 import { createFocusSession, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
+import { getPomodoroRemainingSeconds } from "./pomodoro.js";
 import { toggleGoalCompletion } from "./goals.js";
 import { buildTimeline, summarizePeriod } from "./timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
@@ -1117,11 +1118,44 @@ $("saveReminders").onclick=async()=>{
 let pomodoroSeconds=Number($("pomodoroDuration").value)*60;
 let pomodoroInterval=null;
 let pomodoroStartedAt=null;
+let pomodoroEndAt=null;
+let pomodoroDurationMinutes=null;
 
 function renderPomodoro(){
   const mm=String(Math.floor(pomodoroSeconds/60)).padStart(2,"0");
   const ss=String(pomodoroSeconds%60).padStart(2,"0");
   $("pomodoroDisplay").textContent=mm+":"+ss;
+}
+
+function updatePomodoroCountdown(){
+  if(!pomodoroInterval||!pomodoroEndAt)return;
+  pomodoroSeconds=getPomodoroRemainingSeconds(pomodoroEndAt,Date.now());
+  renderPomodoro();
+  if(pomodoroSeconds>0)return;
+
+  clearInterval(pomodoroInterval);
+  pomodoroInterval=null;
+  const completedAt=new Date(pomodoroEndAt).toISOString();
+  try{
+    S.focusSessions.push(createFocusSession({
+      date:today(),
+      durationMinutes:pomodoroDurationMinutes,
+      startedAt:pomodoroStartedAt,
+      completedAt
+    }));
+    if(S.cloudReady)S.focusSessionsPresent=true;
+    save();
+    renderFocusSessions();
+  }catch(error){
+    toast("Sessão concluída, mas não foi possível registrá-la: "+error.message);
+  }
+  pomodoroStartedAt=null;
+  pomodoroEndAt=null;
+  pomodoroDurationMinutes=null;
+  $("pomodoroDuration").disabled=false;
+  $("pomodoroStart").textContent="Começar de novo";
+  $("pomodoroStatus").textContent="Você concluiu uma sessão. Esse é um passo de coerência.";
+  toast("Sessão de foco concluída. Bom trabalho!");
 }
 
 $("pomodoroDuration").onchange=()=>{
@@ -1139,47 +1173,33 @@ $("pomodoroStart").onclick=()=>{
   if(!FOCUS_DURATIONS.includes(durationMinutes))return toast("Escolha uma duração válida.");
   pomodoroSeconds=durationMinutes*60;
   pomodoroStartedAt=new Date().toISOString();
+  pomodoroDurationMinutes=durationMinutes;
+  pomodoroEndAt=Date.now()+durationMinutes*60*1000;
   $("pomodoroDuration").disabled=true;
   $("pomodoroStatus").textContent=durationMinutes+" minutos dedicados ao próximo passo.";
   $("pomodoroStart").textContent="Em andamento";
-  pomodoroInterval=setInterval(()=>{
-    pomodoroSeconds=Math.max(0,pomodoroSeconds-1);
-    renderPomodoro();
-    if(pomodoroSeconds===0){
-      clearInterval(pomodoroInterval);
-      pomodoroInterval=null;
-      const completedAt=new Date().toISOString();
-      try{
-        S.focusSessions.push(createFocusSession({
-          date:today(),
-          durationMinutes,
-          startedAt:pomodoroStartedAt,
-          completedAt
-        }));
-        if(S.cloudReady)S.focusSessionsPresent=true;
-        save();
-        renderFocusSessions();
-      }catch(error){
-        toast("Sessão concluída, mas não foi possível registrá-la: "+error.message);
-      }
-      pomodoroStartedAt=null;
-      $("pomodoroDuration").disabled=false;
-      $("pomodoroStart").textContent="Começar de novo";
-      $("pomodoroStatus").textContent="Você concluiu uma sessão. Esse é um passo de coerência.";
-      toast("Sessão de foco concluída. Bom trabalho!");
-    }
-  },1000);
+  pomodoroInterval=setInterval(updatePomodoroCountdown,1000);
+  updatePomodoroCountdown();
 };
+
+// Recalcula o tempo real ao retornar ao DOJO, mesmo após throttling em segundo plano.
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)updatePomodoroCountdown();
+});
 
 $("pomodoroReset").onclick=()=>{
   clearInterval(pomodoroInterval);
   pomodoroInterval=null;
   pomodoroStartedAt=null;
+  pomodoroEndAt=null;
+  pomodoroDurationMinutes=null;
   $("pomodoroDuration").disabled=false;
   pomodoroSeconds=Number($("pomodoroDuration").value)*60;
   $("pomodoroStart").textContent="Começar";
   $("pomodoroStatus").textContent="Pronto quando você estiver.";
   renderPomodoro();
+};
+renderPomodoro();
 };
 renderPomodoro();
 
