@@ -221,3 +221,13 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - A barreira é redefinida ao iniciar conexão, trocar de usuário e encerrar sessão. Em falha de leitura, ela permanece fechada.
 - Foi adicionado um teste estático para verificar a barreira e a ordem de liberação.
 - A suíte declara 26 testes. GitHub não retornou runs nem status de checks para o commit atual; execução de CI ainda não confirmada.
+
+
+### Proteção contra edições durante o carregamento remoto
+
+- Foi fechada uma janela adicional: um usuário podia editar o DOJO enquanto a primeira leitura da nuvem estava em andamento. A alteração local poderia ser confundida com um snapshot offline antigo.
+- `loadCloud()` agora captura o estado de sincronização pendente e um snapshot local antes da consulta.
+- Se uma edição nova for detectada durante a consulta, o DOJO não substitui os dados locais nem envia automaticamente uma versão. Ele abre o fluxo explícito de conflito entre aparelho e nuvem.
+- Quando a hidratação remota normal termina sem edição concorrente, a chave de sincronização pendente antiga é removida.
+- Foi adicionado teste estático para verificar captura do estado inicial, detecção de edição durante a leitura e abertura do conflito.
+- A suíte declara 27 testes. O GitHub continua sem retornar runs ou status de checks para os commits recentes; CI posterior não confirmado.
