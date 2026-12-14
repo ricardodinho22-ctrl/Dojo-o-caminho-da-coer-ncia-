@@ -20,8 +20,10 @@ const isTime = value =>
   typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 const isTimestamp = value =>
-  typeof value === "string" && Number.isFinite(Date.parse(value)) &&
-  /^\d{4}-\d{2}-\d{2}T/.test(value);
+  typeof value === "string" &&
+  /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:0\d|1\d|2[0-3]):[0-5]\d)$/.test(value) &&
+  isDate(value.slice(0, 10)) &&
+  Number.isFinite(Date.parse(value));
 
 function validateOptionalTimestamp(value, label) {
   if (value === undefined || value === null) return;
