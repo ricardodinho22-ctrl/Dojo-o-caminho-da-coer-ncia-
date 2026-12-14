@@ -109,3 +109,11 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 3. Com dados remotos existentes e sincronização local pendente, confirmar reconciliação antes da primeira escrita.
 4. Repetir com perfil novo e confirmar que a criação remota ocorre somente após a consulta inicial confirmar ausência de perfil.
 5. Simular falha de leitura; confirmar que o DOJO não envia um snapshot incompleto para a nuvem.
+
+
+## 13. Edição concorrente durante a hidratação
+1. Entrar em uma conta com dados remotos existentes.
+2. Em conexão lenta, editar um hábito ou diário antes de a leitura inicial terminar.
+3. Confirmar que o aplicativo apresenta o conflito e não substitui a edição local.
+4. Escolher explicitamente a versão local e confirmar que a gravação respeita a revisão remota.
+5. Repetir escolhendo a versão da nuvem e confirmar que a edição local é descartada somente após confirmação explícita.
