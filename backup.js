@@ -194,5 +194,15 @@ export function validateBackup(input) {
  */
 export function preserveLegacyFocusSessions(localSessions, hasLocalField, remoteSessions) {
   if (hasLocalField && Array.isArray(localSessions)) return localSessions;
-  return Array.isArray(remoteSessions) ? remoteSessions : [];
+  const merged = [
+    ...(Array.isArray(remoteSessions) ? remoteSessions : []),
+    ...(Array.isArray(localSessions) ? localSessions : [])
+  ];
+  const seen = new Set();
+  return merged.filter(session => {
+    const id = session?.id;
+    if (id && seen.has(id)) return false;
+    if (id) seen.add(id);
+    return true;
+  });
 }
