@@ -105,3 +105,73 @@
 
 - Expandir o modelo de metas com etapas, prioridade e prazo, mantendo compatibilidade com metas antigas.
 - Depois integrar Pomodoro configurável e registro de sessões, linha do tempo e relatórios.
+
+
+## Rodada 2 — Metas, foco, evolução e relatórios
+
+### Alterações implementadas na branch
+
+1. `goals.js`
+   - Novo modelo de metas com prioridade baixa/normal/alta, prazo opcional e etapas.
+   - Compatibilidade automática com metas antigas (prioridade normal, sem prazo e sem etapas).
+   - Progresso das etapas calculado sem mutar o registro original.
+   - Datas de conclusão registradas para metas e etapas, permitindo histórico.
+
+2. `index.html`, `app.js` e `styles.css`
+   - Formulário de metas ampliado com prioridade, prazo e etapas.
+   - Exibição de progresso, prioridade, prazo e checkboxes por etapa.
+   - Pomodoro configurável em 5, 10, 15 e 25 minutos.
+   - Seletor bloqueado durante a sessão; reiniciar não cria registro falso.
+   - Sessões concluídas aparecem no histórico de foco.
+
+3. `focus.js`
+   - Modelo puro para validar sessões concluídas e resumir minutos de foco.
+   - Durações permitidas: 5, 10, 15 e 25 minutos.
+
+4. `timeline.js`
+   - Linha do tempo derivada de hábitos, diário, revisões, metas, etapas, missões e sessões de foco.
+   - Resumos individuais dos últimos 7 e 30 dias.
+   - Sem rankings, comparação ou compartilhamento de dados entre contas.
+
+5. `app.js`, backup e sincronização
+   - Sessões de foco adicionadas ao armazenamento local e ao payload do perfil.
+   - Backup atualizado para formato 4; formatos anteriores continuam aceitos.
+   - Restauração valida e normaliza metas e sessões de foco antes de alterar o estado.
+
+6. `index.html`, `styles.css` e `sw.js`
+   - Nova tela Evolução e navegação correspondente.
+   - Cache PWA atualizado para `dojo-cache-v2-9`.
+   - Cache lido apenas dentro do cache próprio do DOJO; módulo `timeline.js` incluído.
+
+7. Documentação
+   - README atualizado para a linha 2.5.
+   - Criado `TEST_PLAN_2.5.md`.
+   - `package.json` atualizado para versão 2.5.0 na branch de desenvolvimento.
+
+### Migration Supabase aplicada
+
+- Migration: `dojo_focus_sessions`.
+- Coluna: `public.dojo_profiles.focus_sessions`.
+- Tipo: `jsonb not null default '[]'::jsonb`.
+- Registro customizado: versão 6 em `public.dojo_schema_migrations`.
+- Verificação direta confirmou a coluna e o registro de versão 6.
+- Migration aditiva; nenhum dado existente foi removido ou reescrito.
+- RLS existente da tabela de perfil continua protegendo a coluna nova.
+
+### CI
+
+- Workflow: `DOJO validation`.
+- Commit de código validado: `69fdfbd2a3fe89ca5117eac7ecc372bef32624df`.
+- Resultado: **success**.
+- Sintaxe JavaScript: aprovada.
+- Testes automatizados: **22 aprovados, 0 falhas**.
+
+### Pendências após esta rodada
+
+- Testes funcionais no navegador e Android, incluindo tempo real de Pomodoro e persistência de sessões entre aparelhos.
+- Teste de conflito offline simultâneo com a nova coluna.
+- Confirmar o domínio exato do GitHub Pages e testar CORS.
+- Republicar a Edge Function somente após confirmar o domínio permitido.
+- Verificar disponibilidade da proteção contra senhas vazadas no plano Supabase.
+- Internacionalização e catálogo arquitetural do Plus ainda não implementados.
+- Revisão jurídica e teste beta fechado permanecem pendentes.
