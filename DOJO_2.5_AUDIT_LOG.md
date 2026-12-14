@@ -191,7 +191,7 @@ Dois documentos de planejamento foram inicialmente gravados na branch padrão `m
 
 ### CI ampliado
 
-O workflow também passou a executar `node --check` explicitamente em `backup.js`, `goals.js`, `focus.js` e `timeline.js`, além dos módulos já verificados. A suíte `npm test` permanece com 22 casos automatizados.
+O workflow também passou a executar `node --check` explicitamente em `backup.js`, `goals.js`, `focus.js` e `timeline.js`, além dos módulos já verificados. Naquele commit, a suíte `npm test` continha 22 casos automatizados; as ampliações posteriores estão registradas abaixo.
 
 
 ### Edge Function de exclusão — implantação controlada
@@ -231,3 +231,12 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - Quando a hidratação remota normal termina sem edição concorrente, a chave de sincronização pendente antiga é removida.
 - Foi adicionado teste estático para verificar captura do estado inicial, detecção de edição durante a leitura e abertura do conflito.
 - A suíte declara 27 testes. O GitHub continua sem retornar runs ou status de checks para os commits recentes; CI posterior não confirmado.
+
+
+### Sessão de foco concluída durante a hidratação inicial
+
+- A auditoria considerou também a possibilidade de o usuário concluir uma sessão de foco enquanto o perfil remoto ainda está sendo carregado.
+- Para snapshots legados, a migração agora combina o histórico remoto com sessões novas concluídas durante a espera, eliminando duplicatas por identificador.
+- O estado de presença do campo local não é marcado prematuramente antes de a hidratação inicial terminar.
+- O teste comportamental cobre a combinação e a deduplicação dos históricos.
+- A suíte continua com 27 testes declarados; execução de CI após as alterações ainda não confirmada.
