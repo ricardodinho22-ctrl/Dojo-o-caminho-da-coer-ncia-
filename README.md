@@ -88,3 +88,8 @@ A versão 2.5 prepara a evolução arquitetural, mas não ativa cobrança, assin
 A branch de desenvolvimento contém melhorias de segurança do cache, dependência Supabase fixada, validação robusta de backup, metas estruturadas, Pomodoro configurável, histórico de foco e linha do tempo/relatórios individuais. A última execução de CI confirmada passou com 22 testes antes das correções de integridade mais recentes. A suíte agora declara 27 testes; a execução posterior ainda precisa ser confirmada. A migration aditiva de sessões de foco foi aplicada e conferida no Supabase.
 
 **Ainda não é uma versão pronta para publicação.** Faltam validação funcional em navegador/aparelhos reais, teste de persistência e conflito após a nova coluna, confirmação do domínio CORS e republicação controlada da Edge Function, além das próximas frentes do pacote expandido.
+
+
+## DOJO 2.5.1 — estabilização em andamento
+
+A branch `dojo-2.5.1-stabilization` parte do commit publicado mais recente, sem alterar a branch de produção. Esta rodada corrige o temporizador de foco para calcular o tempo restante pelo prazo absoluto (incluindo a retomada ao voltar ao aplicativo) e preserva o histórico de conclusões de metas e etapas quando são reabertas. A publicação depende de CI e testes manuais em Android; o encerramento do processo pelo sistema operacional ainda exige validação específica.
