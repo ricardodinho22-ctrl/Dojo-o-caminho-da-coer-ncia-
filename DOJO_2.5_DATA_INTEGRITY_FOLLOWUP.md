@@ -25,3 +25,9 @@ A última alteração dos testes corrigiu a expectativa estática para refletir 
 Foi adicionado `cloudReady` para impedir que qualquer escrita seja enviada antes de o perfil remoto ser lido. A proteção cobre não apenas sessões de foco, mas todos os dados do perfil. Ela só é liberada após a leitura bem-sucedida e a reconciliação do snapshot pendente, ou após confirmar que a conta ainda não tem perfil remoto.
 
 Um teste estático verifica a barreira. A suíte declara agora 26 testes; a execução após estas alterações ainda não foi confirmada pelo GitHub Actions.
+
+
+## Terceira proteção: edição durante a leitura inicial
+A rotina de carregamento agora registra se já havia sincronização pendente antes de consultar a nuvem e guarda um snapshot local inicial. Se o usuário editar enquanto a consulta está em andamento, o DOJO detecta a mudança e abre o conflito explícito, em vez de sobrescrever os dados locais ou enviar automaticamente um snapshot potencialmente incompleto.
+
+Quando a leitura remota termina sem edição concorrente, a chave pendente antiga é removida para não provocar sobrescrita em uma sessão futura. A suíte declara agora 27 testes; ainda falta confirmar a execução em CI.
