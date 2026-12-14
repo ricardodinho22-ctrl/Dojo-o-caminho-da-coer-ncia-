@@ -142,6 +142,23 @@
         placeholder="Ex.: estudar e praticar 30 minutos por dia">
     </label>
 
+    <label>Prioridade
+      <select id="goalPriority">
+        <option value="normal" selected>Normal</option>
+        <option value="high">Alta</option>
+        <option value="low">Baixa</option>
+      </select>
+    </label>
+
+    <label>Prazo (opcional)
+      <input id="goalDueDate" type="date">
+    </label>
+
+    <label>Etapas da meta (uma por linha, opcional)
+      <textarea id="goalSteps" rows="3" maxlength="3000"
+        placeholder="Ex.: pesquisar opções&#10;Organizar materiais&#10;Executar a primeira etapa"></textarea>
+    </label>
+
     <button class="primary">Adicionar meta</button>
   </form>
 
