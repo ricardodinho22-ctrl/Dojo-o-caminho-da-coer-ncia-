@@ -9,6 +9,7 @@ create table if not exists public.dojo_profiles (
   goals jsonb not null default '[]'::jsonb,
   reviews jsonb not null default '[]'::jsonb,
   daily_missions jsonb not null default '{}'::jsonb,
+  focus_sessions jsonb not null default '[]'::jsonb,
   custom_quotes jsonb not null default '[]'::jsonb,
   reminders jsonb not null default '{"enabled":false,"morning":"07:00","night":"21:00"}'::jsonb,
   revision bigint not null default 1,
@@ -18,6 +19,7 @@ create table if not exists public.dojo_profiles (
 alter table public.dojo_profiles
   add column if not exists custom_quotes jsonb not null default '[]'::jsonb,
   add column if not exists daily_missions jsonb not null default '{}'::jsonb,
+  add column if not exists focus_sessions jsonb not null default '[]'::jsonb,
   add column if not exists reminders jsonb not null default '{"enabled":false,"morning":"07:00","night":"21:00"}'::jsonb,
   add column if not exists revision bigint not null default 1;
 
@@ -77,7 +79,8 @@ values
   (2, 'DOJO 2.0 profile revision and conflict control'),
   (3, 'Ensure account profile is removed with auth user'),
   (4, 'Harden profile RLS and Data API grants'),
-  (5, 'Add daily mission lifecycle data')
+  (5, 'Add daily mission lifecycle data'),
+  (6, 'Add per-user focus session history')
 on conflict (version) do nothing;
 
 -- A chave publicável pode ficar no cliente. Nunca coloque service_role/secret no app.
