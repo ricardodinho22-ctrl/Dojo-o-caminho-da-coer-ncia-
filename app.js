@@ -816,7 +816,6 @@ async function loadCloud(){
         // Nesse caso, preserve o histórico remoto em vez de sobrescrevê-lo com [].
         if(!S.focusSessionsPresent){
           S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[];
-      S.focusSessionsPresent=true;
           S.focusSessionsPresent=true;
           localStorage.setItem(dataKey(),JSON.stringify(getData()));
         }
