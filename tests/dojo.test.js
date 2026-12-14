@@ -5,6 +5,7 @@ import { dailyQuotes, getDailyQuote } from "../reflections.js";
 import { validateBackup, preserveLegacyFocusSessions } from "../backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, toggleGoalCompletion, getGoalProgress } from "../goals.js";
 import { createFocusSession, summarizeFocusSessions } from "../focus.js";
+import { getPomodoroRemainingSeconds } from "../pomodoro.js";
 import { buildTimeline, summarizePeriod } from "../timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate } from "../daily-mission.js";
 
@@ -40,7 +41,7 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
 
 test("the service worker caches the app's required static modules and legal pages", async () => {
   const sw = await read("../sw.js");
-  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./focus.js", "./timeline.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
+  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./focus.js", "./pomodoro.js", "./timeline.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
     assert.ok(sw.includes(path), `missing from service worker cache list: ${path}`);
   }
 });
@@ -312,19 +313,48 @@ test("backup v4 validates and preserves focus session history", () => {
 });
 
 
-test("goal completion and step completion record timestamps for the evolution timeline", () => {
-  const goal = createGoal({
-    id: "goal-time",
-    title: "Meta com histórico",
-    next: "Dar o primeiro passo",
-    steps: ["Primeira etapa"],
+test("goal and step completion history survives reopening and repeated completion", () => {
+  const initial = createGoal({
+    id: "goal-history",
+    title: "Meta histórica",
+    next: "Executar",
+    steps: ["Etapa histórica"],
     now: "2026-12-14T08:00:00.000Z"
   });
-  const stepDone = toggleGoalStep(goal, goal.steps[0].id, "2026-12-14T09:00:00.000Z");
-  assert.equal(stepDone.steps[0].completedAt, "2026-12-14T09:00:00.000Z");
-  const completed = toggleGoalCompletion(stepDone, "2026-12-14T10:00:00.000Z");
-  assert.equal(completed.completedAt, "2026-12-14T10:00:00.000Z");
-  assert.equal(goal.done, false);
+  const stepOnce = toggleGoalStep(initial, initial.steps[0].id, "2026-12-14T09:00:00.000Z");
+  const stepReopened = toggleGoalStep(stepOnce, initial.steps[0].id, "2026-12-14T09:30:00.000Z");
+  const stepTwice = toggleGoalStep(stepReopened, initial.steps[0].id, "2026-12-15T09:00:00.000Z");
+  assert.equal(stepReopened.steps[0].completedAt, "2026-12-14T09:00:00.000Z");
+  assert.equal(stepTwice.steps[0].completionHistory.length, 2);
+
+  const completedOnce = toggleGoalCompletion(stepTwice, "2026-12-15T10:00:00.000Z");
+  const reopened = toggleGoalCompletion(completedOnce, "2026-12-15T11:00:00.000Z");
+  const completedTwice = toggleGoalCompletion(reopened, "2026-12-16T10:00:00.000Z");
+  assert.equal(reopened.completedAt, "2026-12-15T10:00:00.000Z");
+  assert.equal(completedTwice.completionHistory.length, 2);
+
+  const events = buildTimeline({ goals: [completedTwice] }, 20);
+  assert.equal(events.filter(item => item.type === "goal").length, 2);
+  assert.equal(events.filter(item => item.type === "step").length, 2);
+  const summary = summarizePeriod({ goals: [completedTwice] }, 7, "2026-12-16");
+  assert.equal(summary.goalsCompleted, 2);
+});
+
+test("Pomodoro remaining time follows the absolute deadline instead of interval callback count", () => {
+  const endAt = 100000;
+  assert.equal(getPomodoroRemainingSeconds(endAt, 39999), 61);
+  assert.equal(getPomodoroRemainingSeconds(endAt, 40000), 60);
+  assert.equal(getPomodoroRemainingSeconds(endAt, 99999), 1);
+  assert.equal(getPomodoroRemainingSeconds(endAt, 100000), 0);
+  assert.equal(getPomodoroRemainingSeconds(endAt, 120000), 0);
+  assert.throws(() => getPomodoroRemainingSeconds(NaN, 0), /horário final/);
+});
+
+test("Pomodoro app updates its countdown when returning from background", async () => {
+  const app = await read("../app.js");
+  assert.match(app, /getPomodoroRemainingSeconds\(pomodoroEndAt,Date\.now\(\)\)/);
+  assert.match(app, /document\.addEventListener\("visibilitychange"/);
+  assert.doesNotMatch(app, /pomodoroSeconds=Math\.max\(0,pomodoroSeconds-1\)/);
 });
 
 test("personal timeline combines activity and period summaries without comparing users", () => {
