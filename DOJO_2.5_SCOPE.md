@@ -126,3 +126,38 @@ A publicação depende da aprovação do pacote integrado, dos testes manuais do
 - Publicação automática de funcionalidades ainda não validadas.
 
 **Próxima etapa:** auditoria aprofundada do código, testes e fluxos de dados, começando por infraestrutura, segurança, sincronização e backup. Nenhuma funcionalidade do pacote foi implementada nesta etapa.
+
+
+## Status de execução — 14/12/2026
+
+| Frente | Estado |
+|---|---|
+| Infraestrutura e segurança | Parcialmente implementada; CORS no código, ainda não implantado |
+| Hábitos e sequência | Recursos existentes preservados; testes reais adicionais pendentes |
+| Diário e reflexões | Recursos existentes preservados; integração aprofundada ainda pendente |
+| Objetivos e missões | Metas com prioridade, prazo e etapas implementadas; missão existente preservada |
+| Foco e produtividade | Pomodoro configurável e histórico de sessões implementados |
+| Evolução pessoal | Linha do tempo e resumos de 7/30 dias implementados |
+| Interface e acessibilidade | Nova tela Evolução e melhorias de metas/foco implementadas; auditoria manual pendente |
+| Relatórios | Resumos pessoais iniciais implementados |
+| Internacionalização | Planejada, ainda não implementada |
+| DOJO Plus | Catálogo e arquitetura comercial ainda pendentes; pagamentos continuam fora do escopo |
+
+### Estado técnico confirmado
+
+- Branch de trabalho: `dojo-2.5-dev`.
+- Backup de recuperação: `backup/dojo-2.0-pre-2.5`.
+- Referência publicada preservada: `Versao-2.0`.
+- Supabase migration 6 aplicada: coluna `focus_sessions` JSONB e registro customizado versionado.
+- CI: 22 testes aprovados no commit de código `69fdfbd2a3fe89ca5117eac7ecc372bef32624df`.
+- Nenhuma alteração foi publicada no GitHub Pages de produção.
+- A Edge Function de exclusão foi alterada no repositório, mas não foi republicada.
+- Nenhum pagamento, paywall ou bloqueio Plus foi ativado.
+
+### Próxima sequência
+
+1. Finalizar revisão de compatibilidade de dados e validação do backup.
+2. Acrescentar testes automatizados de integração de armazenamento/perfil e revisar concorrência.
+3. Preparar internacionalização sem traduzir parcialmente a interface.
+4. Documentar catálogo de recursos Plus sem ativar entitlements ou cobrança.
+5. Executar beta manual no Android e desktop antes de abrir pull request para a branch de publicação.
