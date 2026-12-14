@@ -192,3 +192,12 @@ Dois documentos de planejamento foram inicialmente gravados na branch padrão `m
 ### CI ampliado
 
 O workflow também passou a executar `node --check` explicitamente em `backup.js`, `goals.js`, `focus.js` e `timeline.js`, além dos módulos já verificados. A suíte `npm test` permanece com 22 casos automatizados.
+
+
+### Edge Function de exclusão — implantação controlada
+
+- O endereço de produção confirmado em contexto anterior é `https://ricardodinho22-ctrl.github.io/Dojo-o-caminho-da-coer-ncia-/`; o origin permitido é `https://ricardodinho22-ctrl.github.io`.
+- A versão revisada de `delete-account` foi implantada no Supabase conectado.
+- Verificação posterior confirmou estado `ACTIVE`, versão 4 e `verify_jwt=true`.
+- O código valida o JWT, só apaga o usuário autenticado, não expõe detalhes internos de erro e rejeita origins fora da allowlist.
+- **Ainda não foi feito teste funcional de preflight CORS nem exclusão com conta descartável.** A implantação foi confirmada, mas o fluxo real no navegador permanece pendente de teste.
