@@ -130,7 +130,7 @@ test("backup v4 includes missions and focus sessions while accepting previous fo
 });
 
 
-test("the Supabase browser SDK is pinned to an exact tested version", async () => {
+test("the Supabase browser SDK is pinned to an exact version", async () => {
   const app = await read("../app.js");
   assert.match(app, /@supabase\/supabase-js@2\.120\.0\/\+esm/);
   assert.doesNotMatch(app, /@supabase\/supabase-js@2\/\+esm/);
