@@ -821,6 +821,15 @@ async function loadCloud(){
         localStorage.getItem(syncKeyAtStart)==="1" &&
         JSON.stringify(getData())!==JSON.stringify(initialLocalSnapshot);
       if(hasNewLocalEditsDuringHydration){
+        if(!S.focusSessionsPresent){
+          S.focusSessions=preserveLegacyFocusSessions(
+            S.focusSessions,
+            false,
+            data.focus_sessions
+          );
+          S.focusSessionsPresent=true;
+          localStorage.setItem(dataKey(),JSON.stringify(getData()));
+        }
         S.cloudReady=true;
         showSyncConflict(JSON.parse(JSON.stringify(getData())),data);
         return;
@@ -1136,7 +1145,7 @@ $("pomodoroStart").onclick=()=>{
           startedAt:pomodoroStartedAt,
           completedAt
         }));
-        S.focusSessionsPresent=true;
+        if(S.cloudReady)S.focusSessionsPresent=true;
         save();
         renderFocusSessions();
       }catch(error){
