@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { dailyQuotes } from "../reflections.js";
+import { dailyQuotes, getDailyQuote } from "../reflections.js";
 import { validateBackup, preserveLegacyFocusSessions } from "../backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, toggleGoalCompletion, getGoalProgress } from "../goals.js";
 import { createFocusSession, summarizeFocusSessions } from "../focus.js";
@@ -16,6 +16,15 @@ test("the annual reflection collection has 366 unique entries", () => {
   assert.equal(new Set(dailyQuotes.map((item) => item.text)).size, 366);
   assert.deepEqual(dailyQuotes.map((item) => item.id), Array.from({ length: 366 }, (_, i) => i + 1));
   assert.ok(dailyQuotes.every((item) => item.text.trim().length > 30 && item.theme));
+});
+
+test("daily reflection is stable for the same date and changes on each following date", () => {
+  const first = getDailyQuote("2026-12-14");
+  assert.equal(getDailyQuote("2026-12-14").id, first.id);
+  assert.notEqual(getDailyQuote("2026-12-15").id, first.id);
+  assert.notEqual(getDailyQuote("2026-12-16").id, getDailyQuote("2026-12-15").id);
+  assert.throws(() => getDailyQuote("2026-02-30"), /Data inválida/);
+  assert.throws(() => getDailyQuote("14/12/2026"), /data válida/);
 });
 
 test("all static DOM IDs referenced by app.js exist in index.html", async () => {
