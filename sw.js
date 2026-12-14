@@ -1,4 +1,4 @@
-const CACHE = "dojo-cache-v2-8";
+const CACHE = "dojo-cache-v2-9";
 
 const FILES = [
   "./",
@@ -9,6 +9,7 @@ const FILES = [
   "./backup.js",
   "./goals.js",
   "./focus.js",
+  "./timeline.js",
   "./reflections.js",
   "./manifest.webmanifest",
   "./icon.svg",
@@ -57,7 +58,8 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(async () => {
-        const cachedShell = await caches.match(INDEX_URL);
+        const cache = await caches.open(CACHE);
+        const cachedShell = await cache.match(INDEX_URL);
         return cachedShell || new Response("DOJO indisponível offline.", {
           status: 503,
           headers: { "Content-Type": "text/plain; charset=utf-8" }
@@ -71,19 +73,19 @@ self.addEventListener("fetch", event => {
   if (!APP_URLS.has(url.href)) return;
 
   event.respondWith(
-    caches.match(request).then(cached => {
+    caches.open(CACHE).then(cache => cache.match(request).then(cached => {
       if (cached) return cached;
 
       return fetch(request).then(response => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put(request, copy));
+          cache.put(request, copy);
         }
         return response;
       }).catch(() => new Response("Recurso indisponível offline.", {
         status: 503,
         headers: { "Content-Type": "text/plain; charset=utf-8" }
       }));
-    })
+    }))
   );
 });
