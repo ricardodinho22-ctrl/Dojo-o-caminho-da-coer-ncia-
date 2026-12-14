@@ -805,6 +805,9 @@ async function loadCloud(){
   const client=S.sb;
   const userId=S.user?.id;
   if(!client||!userId)return;
+  const syncKeyAtStart=pendingSyncKey();
+  const hadPendingSyncAtStart=Boolean(syncKeyAtStart&&localStorage.getItem(syncKeyAtStart)==="1");
+  const initialLocalSnapshot=JSON.parse(JSON.stringify(getData()));
   status("Sincronizando...");
   try{
     const data=await fetchLatestProfile(client,userId);
@@ -812,7 +815,17 @@ async function loadCloud(){
     if(data){
       S.cloudExists=true;
       S.cloudRevision=data.revision||1;
-      if(pendingSyncKey()&&localStorage.getItem(pendingSyncKey())==="1"){
+      const hasNewLocalEditsDuringHydration=
+        !hadPendingSyncAtStart &&
+        syncKeyAtStart &&
+        localStorage.getItem(syncKeyAtStart)==="1" &&
+        JSON.stringify(getData())!==JSON.stringify(initialLocalSnapshot);
+      if(hasNewLocalEditsDuringHydration){
+        S.cloudReady=true;
+        showSyncConflict(JSON.parse(JSON.stringify(getData())),data);
+        return;
+      }
+      if(hadPendingSyncAtStart){
         // Um snapshot criado por uma versão antiga não conhece sessões de foco.
         // Nesse caso, preserve o histórico remoto em vez de sobrescrevê-lo com [].
         if(!S.focusSessionsPresent){
@@ -840,6 +853,7 @@ async function loadCloud(){
       S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
+      if(syncKeyAtStart)localStorage.removeItem(syncKeyAtStart);
       S.cloudReady=true;
       render();
       startReminderChecks();
