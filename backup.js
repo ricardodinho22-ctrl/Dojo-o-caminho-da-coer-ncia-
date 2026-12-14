@@ -19,6 +19,15 @@ const isDate = value => {
 const isTime = value =>
   typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
+const isTimestamp = value =>
+  typeof value === "string" && Number.isFinite(Date.parse(value)) &&
+  /^\d{4}-\d{2}-\d{2}T/.test(value);
+
+function validateOptionalTimestamp(value, label) {
+  if (value === undefined || value === null) return;
+  requireCondition(isTimestamp(value), `${label}: horário inválido.`);
+}
+
 function requireCondition(condition, message) {
   if (!condition) throw new TypeError(message);
 }
@@ -108,6 +117,9 @@ export function validateBackup(input) {
     requireString(goal.title, `Meta ${index + 1}: título`, 200, { empty: false });
     requireString(goal.next, `Meta ${index + 1}: próxima ação`, 1000);
     requireCondition(typeof goal.done === "boolean", `Meta ${index + 1}: estado inválido.`);
+    for (const field of ["createdAt", "updatedAt", "completedAt"]) {
+      validateOptionalTimestamp(goal[field], `Meta ${index + 1}: ${field}`);
+    }
     if (goal.priority !== undefined) {
       requireCondition(["low", "normal", "high"].includes(goal.priority), `Meta ${index + 1}: prioridade inválida.`);
     }
@@ -120,6 +132,7 @@ export function validateBackup(input) {
         requireCondition(isRecord(step), `Meta ${index + 1}: etapa ${stepIndex + 1} inválida.`);
         requireString(step.title, `Meta ${index + 1}: etapa ${stepIndex + 1}`, 240, { empty: false });
         requireCondition(typeof step.done === "boolean", `Meta ${index + 1}: estado da etapa inválido.`);
+        validateOptionalTimestamp(step.completedAt, `Meta ${index + 1}: horário da etapa`);
         if (step.id !== undefined) requireId(step.id, `Meta ${index + 1}: ID da etapa`);
       }
     }
