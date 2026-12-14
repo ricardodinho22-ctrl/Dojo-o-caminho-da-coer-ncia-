@@ -165,13 +165,26 @@
   <div class="panel pomodoro">
     <small class="gold">DESAFIO DE 5 MINUTOS</small>
     <h2>Comece pequeno</h2>
-    <p class="muted tiny">Escolha uma ação da sua meta e dedique cinco minutos a ela. O objetivo é começar.</p>
+    <p class="muted tiny">Escolha uma ação da sua meta e dedique um período de atenção a ela. O objetivo é começar.</p>
+    <label>Tempo de foco
+      <select id="pomodoroDuration">
+        <option value="5" selected>5 minutos</option>
+        <option value="10">10 minutos</option>
+        <option value="15">15 minutos</option>
+        <option value="25">25 minutos</option>
+      </select>
+    </label>
     <strong id="pomodoroDisplay" class="timer-display">05:00</strong>
     <div class="buttons">
       <button type="button" id="pomodoroStart" class="primary">Começar</button>
       <button type="button" id="pomodoroReset" class="secondary">Reiniciar</button>
     </div>
     <p id="pomodoroStatus" class="tiny muted" aria-live="polite">Pronto quando você estiver.</p>
+    <div class="focus-history">
+      <b>Histórico de foco</b>
+      <p id="focusSessionSummary" class="tiny muted">Nenhuma sessão concluída ainda.</p>
+      <div id="focusSessionHistory"></div>
+    </div>
   </div>
   <div id="goalList"></div>
 </section>
