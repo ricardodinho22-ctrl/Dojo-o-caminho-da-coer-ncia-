@@ -78,6 +78,7 @@ const S={
   user:null,
   cloudRevision:1,
   cloudExists:false,
+  cloudReady:false,
   cloudConflict:null
 };
 
@@ -697,7 +698,7 @@ function hideSyncConflict(){
 }
 
 async function cloudSave(){
-  if(!S.sb||!S.user||S.cloudConflict)return;
+  if(!S.sb||!S.user||!S.cloudReady||S.cloudConflict)return;
   clearTimeout(timer);
   const client=S.sb;
   const userId=S.user.id;
@@ -800,6 +801,7 @@ $("keepLocalVersion").onclick=()=>resolveSyncConflict("local");
 $("useCloudVersion").onclick=()=>resolveSyncConflict("cloud");
 
 async function loadCloud(){
+  S.cloudReady=false;
   const client=S.sb;
   const userId=S.user?.id;
   if(!client||!userId)return;
@@ -822,6 +824,7 @@ async function loadCloud(){
           S.focusSessionsPresent=true;
           localStorage.setItem(dataKey(),JSON.stringify(getData()));
         }
+        S.cloudReady=true;
         render();
         cloudSave();
         return;
@@ -837,12 +840,14 @@ async function loadCloud(){
       S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
+      S.cloudReady=true;
       render();
       startReminderChecks();
       status("Conta conectada · dados sincronizados");
     }else{
       S.cloudExists=false;
       S.cloudRevision=1;
+      S.cloudReady=true;
       render();
       status("Conta conectada · preparando sincronização");
       cloudSave();
@@ -856,6 +861,7 @@ async function loadCloud(){
 function handleSignedOut(){
   clearTimeout(timer);
 
+  S.cloudReady=false;
   S.user=null;
   S.cloudConflict=null;
   $("syncConflict").classList.add("hidden");
@@ -874,6 +880,7 @@ function handleSignedIn(user){
 
   clearTimeout(timer);
 
+  S.cloudReady=false;
   S.user=user;
   load();
 
@@ -884,6 +891,7 @@ function handleSignedIn(user){
 }
 
 async function initCloud(){
+  S.cloudReady=false;
   status("Conectando à nuvem...");
 
   try{
