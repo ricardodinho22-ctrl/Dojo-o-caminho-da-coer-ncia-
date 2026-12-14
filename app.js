@@ -1,5 +1,6 @@
 
 import { dailyQuotes } from "./reflections.js";
+import { validateBackup } from "./backup.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
 
 let createClient=null;
@@ -994,22 +995,27 @@ $("importBackup").onchange=async(event)=>{
   if(!file)return;
   try{
     if(file.size>10*1024*1024)throw new Error("O backup ultrapassa o limite de 10 MB.");
-    const imported=JSON.parse(await file.text());
-    if(!imported||![undefined,1,2,3].includes(imported.formatVersion)||!Array.isArray(imported.habits)||!imported.checks||typeof imported.checks!=="object"||Array.isArray(imported.checks)||!Array.isArray(imported.journal)||!Array.isArray(imported.goals)||!Array.isArray(imported.reviews)){
-      throw new Error("Formato de backup inválido.");
-    }
+    const imported=validateBackup(JSON.parse(await file.text()));
     if(!confirm("Restaurar este backup vai substituir os dados atuais desta conta/aparelho. Deseja continuar?"))return;
+
     S.habits=imported.habits;
-    S.checks=imported.checks||{};
+    S.checks=imported.checks;
     S.journal=imported.journal;
     S.goals=imported.goals;
     S.reviews=imported.reviews;
-    S.dailyMissions=imported.dailyMissions&&typeof imported.dailyMissions==="object"&&!Array.isArray(imported.dailyMissions)?imported.dailyMissions:{};
-    S.customQuotes=Array.isArray(imported.customQuotes)?imported.customQuotes:["",""];
-    S.reminders=imported.reminders||{enabled:false,morning:"07:00",night:"21:00"};
-    if(save()){render();toast("Backup restaurado.");}
-  }catch(error){toast("Não foi possível restaurar: "+error.message);}
-  finally{event.target.value="";}
+    S.dailyMissions=imported.dailyMissions;
+    S.customQuotes=imported.customQuotes;
+    S.reminders=imported.reminders;
+
+    if(save()){
+      render();
+      toast("Backup restaurado.");
+    }
+  }catch(error){
+    toast("Não foi possível restaurar: "+error.message);
+  }finally{
+    event.target.value="";
+  }
 };
 
 let reminderInterval=null;
