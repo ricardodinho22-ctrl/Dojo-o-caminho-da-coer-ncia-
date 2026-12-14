@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { dailyQuotes } from "../reflections.js";
 import { validateBackup } from "../backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "../goals.js";
+import { createFocusSession, summarizeFocusSessions } from "../focus.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate } from "../daily-mission.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -29,7 +30,7 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
 
 test("the service worker caches the app's required static modules and legal pages", async () => {
   const sw = await read("../sw.js");
-  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
+  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./focus.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
     assert.ok(sw.includes(path), `missing from service worker cache list: ${path}`);
   }
 });
@@ -37,6 +38,7 @@ test("the service worker caches the app's required static modules and legal page
 test("the database schema includes revision control, migration history and per-user RLS", async () => {
   const sql = await read("../schema.sql");
   assert.match(sql, /revision bigint not null default 1/i);
+  assert.match(sql, /focus_sessions jsonb not null default '\[\]'::jsonb/i);
   assert.match(sql, /dojo_schema_migrations/i);
   assert.match(sql, /enable row level security/i);
   assert.match(sql, /auth\.uid\(\)\)?\s*=\s*user_id/i);
@@ -118,12 +120,12 @@ test("schema persists daily missions and preserves per-user access policies", as
   assert.match(sql, /auth\.uid\(\)\)?\s*=\s*user_id/i);
 });
 
-test("backup v3 includes daily missions and accepts previous formats", async () => {
+test("backup v4 includes missions and focus sessions while accepting previous formats", async () => {
   const app = await read("../app.js");
-  assert.match(app, /formatVersion:3/);
+  assert.match(app, /formatVersion:4/);
   assert.match(app, /dailyMissions:S\.dailyMissions/);
   const backup = await read("../backup.js");
-  assert.match(backup, /\[undefined, 1, 2, 3\]/);
+  assert.match(backup, /\[undefined, 1, 2, 3, 4\]/);
 });
 
 
@@ -244,4 +246,57 @@ test("legacy goals are normalized without losing their original fields", () => {
   assert.equal(legacy.dueDate, null);
   assert.deepEqual(legacy.steps, []);
   assert.equal(legacy.title, "Meta antiga");
+});
+
+
+test("focus sessions accept supported durations and summarize completed work", () => {
+  const session = createFocusSession({
+    id: "focus-1",
+    date: "2026-12-14",
+    durationMinutes: 25,
+    startedAt: "2026-12-14T10:00:00.000Z",
+    completedAt: "2026-12-14T10:25:00.000Z"
+  });
+  assert.equal(session.durationMinutes, 25);
+  assert.deepEqual(summarizeFocusSessions([session]), {
+    count: 1,
+    minutes: 25,
+    byDuration: { 5: 0, 10: 0, 15: 0, 25: 1 }
+  });
+  assert.throws(() => createFocusSession({
+    date: "2026-12-14",
+    durationMinutes: 20,
+    startedAt: "2026-12-14T10:00:00.000Z",
+    completedAt: "2026-12-14T10:20:00.000Z"
+  }), /Duração de foco inválida/);
+  assert.throws(() => createFocusSession({
+    date: "2026-02-30",
+    durationMinutes: 5,
+    startedAt: "2026-12-14T10:00:00.000Z",
+    completedAt: "2026-12-14T10:05:00.000Z"
+  }), /Data da sessão/);
+});
+
+test("backup v4 validates and preserves focus session history", () => {
+  const session = {
+    id: "focus-2",
+    date: "2026-12-14",
+    durationMinutes: 10,
+    startedAt: "2026-12-14T10:00:00.000Z",
+    completedAt: "2026-12-14T10:10:00.000Z"
+  };
+  const base = {
+    formatVersion: 4,
+    habits: [{ id: "h0", name: "Hábito", custom: false }],
+    checks: {},
+    journal: [],
+    goals: [],
+    reviews: [],
+    focusSessions: [session]
+  };
+  assert.equal(validateBackup(base).focusSessions[0].durationMinutes, 10);
+  assert.throws(() => validateBackup({
+    ...base,
+    focusSessions: [{ ...session, durationMinutes: 45 }]
+  }), /Duração de foco inválida/);
 });
