@@ -11,9 +11,9 @@ Este documento registra os testes realizados na versão 2.5 antes e depois da pu
 ## Rodada 0 — Preparação
 - Data: 14/12/2026
 - Branch: dojo-2.5-dev
-- Publicação: ainda não realizada.
-- CI do commit mais recente: aguardando execução verificável.
-- Versão 2.0: preservada na branch Versao-2.0.
+- Publicação: merge realizado em `Versao-2.0` (commit `3abe5074f13377688623177c76f48b51aec8cc65`); arquivo `index.html` e service worker `dojo-cache-v2-9` confirmados na branch de publicação. A propagação do GitHub Pages ainda precisa ser confirmada no navegador.
+- CI do commit de publicação: não foi possível confirmar execução nem status pelo GitHub Actions; testes automatizados ainda não certificados.
+- Versão 2.0: substituída na branch de publicação conforme autorização; o histórico Git permite recuperar a versão anterior.
 
 ## Checklist pós-publicação
 - [ ] Login e logout
@@ -33,4 +33,10 @@ Este documento registra os testes realizados na versão 2.5 antes e depois da pu
 - [ ] Exclusão de conta com conta descartável e verificação CORS
 
 ## Registro de ocorrências
-Nenhuma ocorrência de beta registrada ainda.
+
+### Publicação inicial
+- Merge: concluído; branch `Versao-2.0` contém o código 2.5.
+- Verificação do repositório: `index.html` e `sw.js` confirmados na branch de publicação.
+- GitHub Pages: propagação ainda não confirmada por acesso externo.
+- CI: sem execução/status verificável para o commit de publicação.
+- Próximo passo: abrir o endereço oficial no Android, atualizar o PWA e iniciar testes não destrutivos.
