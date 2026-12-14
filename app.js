@@ -830,6 +830,7 @@ async function loadCloud(){
       S.goals=Array.isArray(data.goals)?data.goals.map(normalizeGoal):[];
       S.reviews=Array.isArray(data.reviews)?data.reviews:[];
       S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[];
+      S.focusSessionsPresent=true;
       S.dailyMissions=data.daily_missions&&typeof data.daily_missions==="object"&&!Array.isArray(data.daily_missions)?data.daily_missions:{};
       S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
       S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
