@@ -31,3 +31,7 @@ Um teste estático verifica a barreira. A suíte declara agora 26 testes; a exec
 A rotina de carregamento agora registra se já havia sincronização pendente antes de consultar a nuvem e guarda um snapshot local inicial. Se o usuário editar enquanto a consulta está em andamento, o DOJO detecta a mudança e abre o conflito explícito, em vez de sobrescrever os dados locais ou enviar automaticamente um snapshot potencialmente incompleto.
 
 Quando a leitura remota termina sem edição concorrente, a chave pendente antiga é removida para não provocar sobrescrita em uma sessão futura. A suíte declara agora 27 testes; ainda falta confirmar a execução em CI.
+
+
+## Sessões concluídas durante a hidratação
+Se o usuário concluir uma sessão de foco enquanto os dados ainda estão sendo carregados, a migração de um snapshot legado combina essa sessão nova com o histórico remoto e remove duplicatas pelo ID. O campo local não é marcado como existente antes da hidratação terminar, evitando que a sessão recém-criada esconda o fato de que o snapshot original era antigo.
