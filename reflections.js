@@ -78,3 +78,21 @@ export const dailyQuotes = principles.flatMap((principle, principleIndex) =>
   }))
 );
 if (dailyQuotes.length !== 366) throw new Error("A coleção de reflexões do DOJO deve conter 366 itens.");
+
+// Seleção determinística por data local: a mesma data mostra a mesma reflexão
+// em qualquer abertura do app; a reflexão avança a cada novo dia.
+export function getDailyQuote(date) {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error("Informe uma data válida no formato AAAA-MM-DD.");
+  }
+  const [year, month, day] = date.split("-").map(Number);
+  const timestamp = Date.UTC(year, month - 1, day);
+  const parsed = new Date(timestamp);
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+    throw new Error("Data inválida para selecionar a reflexão.");
+  }
+  const absoluteDay = Math.floor(timestamp / 86400000);
+  const index = ((absoluteDay % dailyQuotes.length) + dailyQuotes.length) % dailyQuotes.length;
+  return dailyQuotes[index];
+}
+
