@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dailyQuotes } from "../reflections.js";
 import { validateBackup } from "../backup.js";
-import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "../goals.js";
+import { createGoal, normalizeGoal, toggleGoalStep, toggleGoalCompletion, getGoalProgress } from "../goals.js";
 import { createFocusSession, summarizeFocusSessions } from "../focus.js";
+import { buildTimeline, summarizePeriod } from "../timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate } from "../daily-mission.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -30,7 +31,7 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
 
 test("the service worker caches the app's required static modules and legal pages", async () => {
   const sw = await read("../sw.js");
-  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./focus.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
+  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./focus.js", "./timeline.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
     assert.ok(sw.includes(path), `missing from service worker cache list: ${path}`);
   }
 });
@@ -299,4 +300,55 @@ test("backup v4 validates and preserves focus session history", () => {
     ...base,
     focusSessions: [{ ...session, durationMinutes: 45 }]
   }), /Duração de foco inválida/);
+});
+
+
+test("goal completion and step completion record timestamps for the evolution timeline", () => {
+  const goal = createGoal({
+    id: "goal-time",
+    title: "Meta com histórico",
+    next: "Dar o primeiro passo",
+    steps: ["Primeira etapa"],
+    now: "2026-12-14T08:00:00.000Z"
+  });
+  const stepDone = toggleGoalStep(goal, goal.steps[0].id, "2026-12-14T09:00:00.000Z");
+  assert.equal(stepDone.steps[0].completedAt, "2026-12-14T09:00:00.000Z");
+  const completed = toggleGoalCompletion(stepDone, "2026-12-14T10:00:00.000Z");
+  assert.equal(completed.completedAt, "2026-12-14T10:00:00.000Z");
+  assert.equal(goal.done, false);
+});
+
+test("personal timeline combines activity and period summaries without comparing users", () => {
+  const data = {
+    habits: [{ id: "h0", name: "Estudar" }],
+    checks: { "2026-12-14": { h0: true } },
+    journal: [{ id: "j1", date: "2026-12-14", v: "Consegui estudar", o: "", l: "" }],
+    reviews: [{ id: "r1", date: "2026-12-14", a: "Compromissos", f: "Prioridade" }],
+    goals: [{ id: "g1", title: "Meta", done: true, completedAt: "2026-12-14T10:00:00.000Z", steps: [] }],
+    dailyMissions: {
+      "2026-12-14": {
+        id: "m1", date: "2026-12-14", title: "Missão",
+        closing: { completed: true, closedAt: "2026-12-14T11:00:00.000Z", learning: "Aprendi" },
+        adaptations: []
+      }
+    },
+    focusSessions: [{
+      id: "f1", date: "2026-12-14", durationMinutes: 25,
+      startedAt: "2026-12-14T12:00:00.000Z", completedAt: "2026-12-14T12:25:00.000Z"
+    }]
+  };
+  const events = buildTimeline(data, 20);
+  assert.ok(events.some(item => item.type === "habit"));
+  assert.ok(events.some(item => item.type === "journal"));
+  assert.ok(events.some(item => item.type === "goal"));
+  assert.ok(events.some(item => item.type === "mission"));
+  assert.ok(events.some(item => item.type === "focus"));
+  const summary = summarizePeriod(data, 7, "2026-12-14");
+  assert.equal(summary.habitActions, 1);
+  assert.equal(summary.journalEntries, 1);
+  assert.equal(summary.reviews, 1);
+  assert.equal(summary.goalsCompleted, 1);
+  assert.equal(summary.missionsCompleted, 1);
+  assert.equal(summary.focusSessions, 1);
+  assert.equal(summary.focusMinutes, 25);
 });
