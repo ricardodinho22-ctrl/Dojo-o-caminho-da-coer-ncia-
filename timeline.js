@@ -62,9 +62,11 @@ export function buildTimeline(data = {}, limit = 40) {
       add(date, "adaptation", "Estratégia ajustada", adaptation.action || mission.title, adaptation.at, "adapt-" + mission.id + "-" + adaptation.at);
     }
     if (mission.closing) {
-      add(mission.date, "mission", mission.closing.completed ? "Missão concluída" : "Missão encerrada com aprendizado",
+      const closedAt = mission.closing.closedAt;
+      const closedDate = String(closedAt || mission.date).slice(0, 10);
+      add(closedDate, "mission", mission.closing.completed ? "Missão concluída" : "Missão encerrada com aprendizado",
         mission.closing.learning || mission.closing.nextStep || mission.title,
-        mission.closing.closedAt, "mission-" + mission.id);
+        closedAt, "mission-" + mission.id);
     }
   }
 
