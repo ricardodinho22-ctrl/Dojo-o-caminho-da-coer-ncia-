@@ -25,3 +25,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .mission-adapt{border-top:1px solid var(--line);padding-top:13px;margin-top:10px}
 .mission-closing,.mission-history{margin-top:14px;padding:12px;border-radius:9px;background:#171a1b;border:1px solid var(--line)}
 .mission-history p,.mission-closing p{margin:7px 0}
+
+
+/* DOJO 2.5 — metas estruturadas */
+.goal .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.goal .goal-priority{font-size:10px;padding:4px 7px;border:1px solid var(--line);border-radius:20px;color:var(--muted);white-space:nowrap}
+.goal .priority-high{color:var(--gold2);border-color:var(--gold)}
+.goal .priority-low{opacity:.75}
+.goal-steps{display:grid;gap:8px;margin:10px 0}
+.goal-step{display:flex;align-items:flex-start;gap:9px;font-size:12px;color:var(--muted)}
+.goal-step input{width:auto;min-width:16px;margin:1px 0 0;accent-color:var(--gold)}
+.goal-step span{line-height:1.4}
