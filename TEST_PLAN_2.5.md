@@ -101,3 +101,11 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 3. Repetir com um snapshot local que já contenha sessões próprias e confirmar que o histórico local é preservado.
 4. Restaurar backup com timestamps válidos de metas e etapas.
 5. Confirmar rejeição de backup com `completedAt`, `createdAt` ou `updatedAt` malformados, sem alterar os dados existentes antes da validação.
+
+
+## 12. Barreira de hidratação inicial
+1. Com uma conta de teste e conexão lenta, iniciar sessão e editar um campo imediatamente após autenticar.
+2. Confirmar que a alteração fica salva localmente, mas nenhuma escrita remota ocorre antes da leitura do perfil.
+3. Com dados remotos existentes e sincronização local pendente, confirmar reconciliação antes da primeira escrita.
+4. Repetir com perfil novo e confirmar que a criação remota ocorre somente após a consulta inicial confirmar ausência de perfil.
+5. Simular falha de leitura; confirmar que o DOJO não envia um snapshot incompleto para a nuvem.
