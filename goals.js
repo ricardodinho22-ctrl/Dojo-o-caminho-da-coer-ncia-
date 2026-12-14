@@ -4,6 +4,13 @@ const PRIORITIES = new Set(["low", "normal", "high"]);
 const clean = (value, max) => String(value ?? "").trim().slice(0, max);
 const clone = value => structuredClone(value);
 const stamp = value => value || new Date().toISOString();
+const validTimestamp = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+const normalizeCompletionHistory = (history, legacyTimestamp) => {
+  const entries = Array.isArray(history) ? history : [];
+  const normalized = entries.filter(item => item && validTimestamp(item.completedAt)).map(item => ({ completedAt: item.completedAt }));
+  if (!normalized.length && validTimestamp(legacyTimestamp)) normalized.push({ completedAt: legacyTimestamp });
+  return normalized;
+};
 
 function validDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -27,8 +34,10 @@ export function normalizeGoal(goal) {
       id: clean(step?.id, 120) || globalThis.crypto.randomUUID(),
       title: clean(step?.title, 240),
       done: step?.done === true,
-      completedAt: step?.completedAt || null
-    })).filter(step => step.title) : []
+      completedAt: step?.completedAt || null,
+      completionHistory: normalizeCompletionHistory(step?.completionHistory, step?.completedAt)
+    })).filter(step => step.title) : [],
+    completionHistory: normalizeCompletionHistory(goal.completionHistory, goal.completedAt)
   };
   return normalized;
 }
@@ -49,7 +58,8 @@ export function createGoal({ id, title, next, priority = "normal", dueDate = nul
       id: typeof step === "object" && step?.id ? clean(step.id, 120) : globalThis.crypto.randomUUID(),
       title,
       done: false,
-      completedAt: null
+      completedAt: null,
+      completionHistory: []
     };
   });
 
@@ -62,7 +72,8 @@ export function createGoal({ id, title, next, priority = "normal", dueDate = nul
     dueDate,
     steps: normalizedSteps,
     createdAt: stamp(now),
-    updatedAt: stamp(now)
+    updatedAt: stamp(now),
+    completionHistory: []
   };
 }
 
@@ -72,7 +83,11 @@ export function toggleGoalStep(goal, stepId, now) {
   const step = next.steps.find(item => item.id === stepId);
   if (!step) throw new TypeError("Etapa não encontrada.");
   step.done = !step.done;
-  step.completedAt = step.done ? stamp(now) : null;
+  if (step.done) {
+    step.completedAt = stamp(now);
+    step.completionHistory = normalizeCompletionHistory(step.completionHistory, null);
+    step.completionHistory.push({ completedAt: step.completedAt });
+  }
   next.updatedAt = stamp(now);
   return next;
 }
@@ -88,7 +103,11 @@ export function getGoalProgress(goal) {
 export function toggleGoalCompletion(goal, now) {
   const next = normalizeGoal(goal);
   next.done = !next.done;
-  next.completedAt = next.done ? stamp(now) : null;
+  if (next.done) {
+    next.completedAt = stamp(now);
+    next.completionHistory = normalizeCompletionHistory(next.completionHistory, null);
+    next.completionHistory.push({ completedAt: next.completedAt });
+  }
   next.updatedAt = stamp(now);
   return next;
 }
