@@ -19,3 +19,9 @@ O GitHub não retornou uma execução de Actions associada aos commits desta cor
 
 ## Verificação complementar
 A última alteração dos testes corrigiu a expectativa estática para refletir o helper de migração. A consulta ao GitHub não retornou execução de Actions nem status de checks para o commit mais recente. Portanto, a correção está no código da branch, mas a suíte ainda precisa ser executada em CI ou localmente antes de aprovação.
+
+
+## Segunda proteção: hidratação inicial da nuvem
+Foi adicionado `cloudReady` para impedir que qualquer escrita seja enviada antes de o perfil remoto ser lido. A proteção cobre não apenas sessões de foco, mas todos os dados do perfil. Ela só é liberada após a leitura bem-sucedida e a reconciliação do snapshot pendente, ou após confirmar que a conta ainda não tem perfil remoto.
+
+Um teste estático verifica a barreira. A suíte declara agora 26 testes; a execução após estas alterações ainda não foi confirmada pelo GitHub Actions.
