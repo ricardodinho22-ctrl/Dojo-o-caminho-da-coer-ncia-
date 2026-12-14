@@ -1,3 +1,5 @@
+import { normalizeGoal } from "./goals.js";
+
 // Validação e normalização de backups do DOJO.
 // Este módulo não grava dados: valida tudo antes de a interface pedir confirmação.
 
@@ -105,6 +107,21 @@ export function validateBackup(input) {
     requireString(goal.title, `Meta ${index + 1}: título`, 200, { empty: false });
     requireString(goal.next, `Meta ${index + 1}: próxima ação`, 1000);
     requireCondition(typeof goal.done === "boolean", `Meta ${index + 1}: estado inválido.`);
+    if (goal.priority !== undefined) {
+      requireCondition(["low", "normal", "high"].includes(goal.priority), `Meta ${index + 1}: prioridade inválida.`);
+    }
+    if (goal.dueDate !== undefined && goal.dueDate !== null) {
+      requireCondition(isDate(goal.dueDate), `Meta ${index + 1}: prazo inválido.`);
+    }
+    if (goal.steps !== undefined) {
+      requireCondition(Array.isArray(goal.steps) && goal.steps.length <= 100, `Meta ${index + 1}: etapas inválidas.`);
+      for (const [stepIndex, step] of goal.steps.entries()) {
+        requireCondition(isRecord(step), `Meta ${index + 1}: etapa ${stepIndex + 1} inválida.`);
+        requireString(step.title, `Meta ${index + 1}: etapa ${stepIndex + 1}`, 240, { empty: false });
+        requireCondition(typeof step.done === "boolean", `Meta ${index + 1}: estado da etapa inválido.`);
+        if (step.id !== undefined) requireId(step.id, `Meta ${index + 1}: ID da etapa`);
+      }
+    }
   }
 
   requireCondition(Array.isArray(input.reviews), "Lista de revisões inválida.");
@@ -143,6 +160,7 @@ export function validateBackup(input) {
 
   return {
     ...input,
+    goals: input.goals.map(normalizeGoal),
     dailyMissions,
     customQuotes: [customQuotes[0] || "", customQuotes[1] || ""],
     reminders
