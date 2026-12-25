@@ -449,3 +449,24 @@ test("sync conflict resolution aborts when the account or client changes during 
   assert.match(resolver, /S\.user\.id===userId&&S\.sb===client&&S\.cloudConflict/);
   assert.equal((resolver.match(/if\(!isCurrentSession\(\)\)return/g) || []).length, 4);
 });
+
+
+test("focus history ignores malformed cloud records before rendering or reporting", async () => {
+  const valid = {
+    id: "focus-valid", date: "2026-12-14", durationMinutes: 25,
+    startedAt: "2026-12-14T12:00:00.000Z", completedAt: "2026-12-14T12:25:00.000Z"
+  };
+  const malformed = [
+    { ...valid, id: "focus-xss", durationMinutes: '<img src=x onerror=alert(1)>' },
+    { ...valid, id: "focus-date", date: "2026-02-31" },
+    { ...valid, id: "focus-time", completedAt: "not-a-date" }
+  ];
+  assert.deepEqual(normalizeFocusSessions([valid, ...malformed]), [createFocusSession(valid)]);
+  assert.deepEqual(summarizeFocusSessions([valid, ...malformed]), {
+    count: 1, minutes: 25, byDuration: { 5: 0, 10: 0, 15: 0, 25: 1 }
+  });
+  const app = await read("../app.js");
+  const renderer = app.slice(app.indexOf("function renderFocusSessions()"), app.indexOf("function renderTimeline()"));
+  assert.match(renderer, /normalizeFocusSessions\(S\.focusSessions\)/);
+  assert.doesNotMatch(renderer, /S\.focusSessions\.slice\(-10\)/);
+});
