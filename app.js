@@ -761,9 +761,11 @@ async function resolveSyncConflict(choice){
   if(!S.user||!S.sb||!S.cloudConflict)return;
   const userId=S.user.id;
   const client=S.sb;
+  const isCurrentSession=()=>Boolean(S.user&&S.user.id===userId&&S.sb===client&&S.cloudConflict);
   try{
     if(choice==="cloud"){
       const remote=await fetchLatestProfile(client,userId);
+      if(!isCurrentSession())return;
       if(!remote)throw new Error("O perfil remoto não foi encontrado.");
       S.cloudRevision=remote.revision||1;
       S.cloudExists=true;
@@ -785,6 +787,7 @@ async function resolveSyncConflict(choice){
       return;
     }
     const remote=await fetchLatestProfile(client,userId);
+    if(!isCurrentSession())return;
     if(!remote)throw new Error("O perfil remoto não foi encontrado.");
     const localSnapshot=JSON.parse(JSON.stringify(getData()));
     const nextRevision=(remote.revision||1)+1;
@@ -792,9 +795,11 @@ async function resolveSyncConflict(choice){
       .update(profilePayload(userId,localSnapshot,nextRevision))
       .eq("user_id",userId).eq("revision",remote.revision||1)
       .select("revision").maybeSingle();
+    if(!isCurrentSession())return;
     if(error)throw error;
     if(!data){
       const latest=await fetchLatestProfile(client,userId);
+      if(!isCurrentSession())return;
       if(latest)showSyncConflict(localSnapshot,latest);
       throw new Error("Houve outra alteração durante a resolução. Revise novamente.");
     }
@@ -804,7 +809,7 @@ async function resolveSyncConflict(choice){
     hideSyncConflict();
     status("Dados deste aparelho enviados para a nuvem.");
   }catch(error){
-    status("Não foi possível resolver o conflito: "+error.message);
+    if(isCurrentSession())status("Não foi possível resolver o conflito: "+error.message);
   }
 }
 
