@@ -148,3 +148,21 @@ Depois do beta, uma decisão separada poderá definir preço, catálogo e modelo
 9. Publicar somente após resolver bloqueios de segurança, banco, CORS e documentação legal.
 
 **Nota:** esta especificação é um escopo de trabalho, não uma declaração de que os módulos já existem no aplicativo.
+
+
+## Estado da implementação — 25/12/2026
+
+Primeira fatia funcional integrada na branch candidata:
+- Calistenia: criar rotinas, registrar séries/repetições/tempo e histórico local.
+- Mente: registrar meditação silenciosa, respiração consciente e mantras textuais. Ainda sem temporizador guiado ou áudio.
+- Planejamento: projetos, intenção, prazo opcional, etapas, pausa/retomada.
+- Relatórios: indicadores pessoais de 7/30/90 dias a partir dos registros Plus.
+- Backup: formato v5 inclui dados Plus e valida a estrutura antes de restaurar.
+- PWA: módulo Plus incluído na allowlist do service worker; cache elevado para v2-12.
+
+Limitações e pendências:
+- Dados Plus são locais e separados por conta/aparelho; a sincronização cloud ainda não está ativada.
+- Migration aditiva versão 7 preparada, mas não aplicada. Só ativar o campo plus_data no payload após validar schema/RLS e executar migration no Supabase.
+- Sem áudio, pois nenhum ativo original/licenciado foi fornecido.
+- Temporizador de prática, temporizador de descanso, vinculação de tarefas a metas/missões e relatórios ampliados seguem como melhorias beta.
+- A implementação não substitui testes reais em Android/desktop, backup/restore, acessibilidade e troca de conta.
