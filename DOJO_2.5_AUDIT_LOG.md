@@ -349,3 +349,12 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - Suíte CI no commit c127dacfd4b6678a290b43920c0807aa4bc8dd22: run #267 concluiu com sucesso; sintaxe aprovada e **44/44 testes aprovados, 0 falhas**.
 - Após esse run foram adicionados testes adicionais para backup Plus v5, validação de unidade/exercício e relatórios 30/90 dias. A execução CI do commit mais recente ainda precisa ser consultada antes de declarar esses testes aprovados.
 - Produção Versao-2.0 permanece intacta; PR #3 permanece draft e não mesclada.
+
+
+### CI complementar DOJO Plus — 25/12/2026
+- As primeiras execuções adicionais (#269–#279) detectaram erro de sintaxe somente no arquivo de teste plus.test.js: duas quebras de linha foram inseridas como caracteres literais \\n. A sintaxe dos módulos de produção passou; o erro estava nos testes recém-adicionados.
+- O arquivo de teste foi corrigido e revalidado no commit 825533f92848c2d0c88d86048937b9191ff47078.
+- GitHub Actions run #280 (push) e #281 (pull_request) concluíram com sucesso: sintaxe aprovada, **45 testes aprovados, 0 falhas**.
+- Os testes Plus cobrem criação/validação de rotinas, registro de séries, práticas, projetos, relatórios 7/30/90 e backup v5 com compatibilidade legada.
+- CI é validação automatizada; não substitui teste manual no Android, troca real de contas, armazenamento, sincronização, migration, acessibilidade ou CORS.
+- Produção permanece intacta. PR #3 segue draft, aberta e não mesclada.
