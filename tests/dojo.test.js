@@ -534,11 +534,13 @@ test("cloud profile normalization validates every field before returning a snaps
     custom_quotes: ["Frase", ""],
     reminders: { enabled: true, morning: "07:00", night: "21:00" }
   };
-  const normalized = normalizeCloudProfile(remote);
+  const localPlusData = { version: 1, routines: [{ id: "local-routine", name: "Treino local", exercises: [{ id: "ex1", name: "Flexão", sets: 2, target: 8, unit: "reps" }] }], workouts: [], practices: [], projects: [] };
+  const normalized = normalizeCloudProfile(remote, undefined, localPlusData);
   assert.equal(normalized.habits[0].id, "h1");
   assert.equal(normalized.goals[0].steps[0].title, "Etapa");
   assert.equal(normalized.focusSessions[0].durationMinutes, 25);
   assert.equal(normalized.focusSessionsPresent, true);
+  assert.deepEqual(normalized.plusData, localPlusData, "cloud hydration must preserve local-only Plus data");
   assert.throws(() => normalizeCloudProfile({
     ...remote,
     goals: [{ ...remote.goals[0], title: null }]
@@ -556,8 +558,10 @@ test("cloud profile normalization validates every field before returning a snaps
 test("cloud hydration validates and persists a complete snapshot before applying live state", async () => {
   const app = await read("../app.js");
   assert.match(app, /function applyProfileSnapshot\(snapshot\)/);
+  assert.match(app, /plusData:snapshot\.plusData/);
   assert.match(app, /localStorage\.setItem\(dataKey\(\),serialized\);\s*Object\.assign\(S,snapshot\);/);
   const load = app.slice(app.indexOf("async function loadCloud()"), app.indexOf("function handleSignedOut()"));
+  assert.ok(load.includes("normalizeCloudProfile(data,defaults.map((name,i)=>({id:\"h\"+i,name,custom:false})),S.plusData)"));
   assert.ok(load.indexOf("normalizeCloudProfile(data") < load.indexOf("S.cloudExists=true"));
   assert.ok(load.indexOf("applyProfileSnapshot(remoteSnapshot)") >= 0);
   const applied=load.indexOf("applyProfileSnapshot(remoteSnapshot)");
@@ -565,6 +569,7 @@ test("cloud hydration validates and persists a complete snapshot before applying
   const rendered=load.indexOf("render();",ready);
   assert.ok(applied>=0&&ready>applied&&rendered>ready);
   const resolver = app.slice(app.indexOf("async function resolveSyncConflict(choice)"), app.indexOf(' $("keepLocalVersion")'));
+  assert.ok(resolver.includes("normalizeCloudProfile(remote,defaults.map((name,i)=>({id:\"h\"+i,name,custom:false})),S.plusData)"));
   assert.ok(resolver.indexOf("normalizeCloudProfile(remote") < resolver.indexOf("applyProfileSnapshot(remoteSnapshot)"));
 });
 
