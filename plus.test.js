@@ -59,7 +59,8 @@ test("Plus reports summarize only recorded activity in a bounded period", () => 
   assert.equal(summary.setsCompleted,2);
   assert.equal(summary.practiceMinutes,8);
   assert.equal(summary.activeProjects,1);
-  assert.equal(summarizePlus(data,30,"2026-12-25").workouts,1);\n  assert.equal(summarizePlus(data,90,"2026-12-25").practiceMinutes,8);
+  assert.equal(summarizePlus(data,30,"2026-12-25").workouts,1);
+  assert.equal(summarizePlus(data,90,"2026-12-25").practiceMinutes,8);
   assert.throws(()=>normalizePlusData({...emptyPlusData(),practices:[{id:"p",kind:"meditation",minutes:999,date:"2026-12-25"}]}),/Duração/);
 });
 
