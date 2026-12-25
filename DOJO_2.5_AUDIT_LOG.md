@@ -284,3 +284,12 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - O código da branch candidata passou por `node --check` e por quatro verificações Node.js isoladas: rejeição de data impossível em evento, rejeição de data impossível no resumo, rejeição de mês fora do intervalo e aceitação de data válida.
 - **A suíte completa de 29 testes ainda não tem execução de GitHub Actions confirmada** após essa alteração. A última execução CI comprovada continua sendo 28/28 no commit base `13cb57b`.
 - Nenhuma alteração no Supabase ou na branch de produção.
+
+
+### Proteção de sessão na resolução de conflitos — 25/12/2026
+- `resolveSyncConflict()` agora captura o usuário e o cliente Supabase da operação e verifica novamente se ambos continuam atuais após cada `await` relevante.
+- Se a conta, o cliente ou o conflito mudar durante a espera, a operação antiga é interrompida antes de aplicar dados remotos ao estado local da nova sessão.
+- Foi acrescentado o 30º teste automatizado para verificar o guard de sessão e os quatro pontos de retorno antecipado.
+- O resolvedor isolado passou por `node --check` e duas verificações Node.js (guard de identidade e quantidade de verificações pós-await).
+- A execução integral dos 30 testes no GitHub Actions continua pendente; o último CI confirmado segue sendo 28/28 no commit-base `13cb57b`.
+- Nenhuma mudança no banco, Edge Function ou branch de produção.
