@@ -426,3 +426,15 @@ test("cloud hydration distinguishes pre-existing offline changes from edits made
   assert.match(app, /showSyncConflict\(JSON\.parse\(JSON\.stringify\(getData\(\)\)\),data\)/);
   assert.match(app, /localStorage\.removeItem\(syncKeyAtStart\)/);
 });
+
+
+test("timeline and period summaries reject impossible calendar dates", () => {
+  const data = {
+    habits: [{ id: "h1", name: "Estudar" }],
+    checks: { "2026-02-30": { h1: true } },
+    journal: [{ id: "j-invalid", date: "2026-02-30", v: "Registro inválido", o: "", l: "" }]
+  };
+  assert.deepEqual(buildTimeline(data, 10), []);
+  assert.throws(() => summarizePeriod({}, 7, "2026-02-30"), /Período inválido/);
+  assert.throws(() => summarizePeriod({}, 7, "2026-13-01"), /Período inválido/);
+});
