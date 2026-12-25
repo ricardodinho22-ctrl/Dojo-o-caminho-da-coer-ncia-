@@ -1,10 +1,10 @@
 # DOJO 2.5 — Escopo e Plano de Execução
 
-**Status:** planejamento aprovado; implementação ainda não iniciada.  
+**Status:** implementação parcial; em auditoria e integração para beta fechado. Não liberado para publicação.  
 **Data de referência:** 14/12/2026.  
-**Branch de desenvolvimento:** `dojo-2.5-dev`.  
+**Branch candidata atual:** `dojo-2.5-release-candidate`. A branch histórica `dojo-2.5-dev` foi preservada, mas está seis commits atrás de `Versao-2.0`.  
 **Branch de recuperação:** `backup/dojo-2.0-pre-2.5`.  
-**Base congelada:** `Versao-2.0` — commit `1e34f7a15cc6acda95b2197e6a978882505c3212`.
+**Base de integração atual:** `Versao-2.0` — commit `13cb57ba586f0d3da8d423550a4fc49ea7678a06`.
 
 ## Objetivo
 
@@ -161,3 +161,12 @@ A publicação depende da aprovação do pacote integrado, dos testes manuais do
 3. Preparar internacionalização sem traduzir parcialmente a interface.
 4. Documentar catálogo de recursos Plus sem ativar entitlements ou cobrança.
 5. Executar beta manual no Android e desktop antes de abrir pull request para a branch de publicação.
+
+
+## Atualização de controle — 25/12/2026
+- A linha 2.5 já possui implementação parcial integrada na referência `Versao-2.0`: metas estruturadas, Pomodoro configurável, histórico de foco, linha do tempo, resumos pessoais, backup v4 e proteções adicionais de sincronização.
+- O CI no commit `13cb57ba586f0d3da8d423550a4fc49ea7678a06` passou com 28 testes e 0 falhas.
+- A branch `dojo-2.5-release-candidate` foi criada a partir dessa referência para continuar o trabalho isolado.
+- A branch anterior `dojo-2.5-dev` está seis commits atrás e não será usada como base sem reconciliação.
+- A verificação administrativa do Supabase está temporariamente bloqueada por falha de autenticação do banco; não executar novas migrations até revalidar schema e políticas.
+- A versão permanece em auditoria; os testes manuais e a aprovação do beta continuam obrigatórios.
