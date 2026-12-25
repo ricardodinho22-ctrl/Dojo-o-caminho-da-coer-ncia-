@@ -20,7 +20,7 @@ Consolidar uma atualização gratuita, integrada e validada, preservando os dado
 - Comparação GitHub: candidata à frente da base e 0 commits atrás; consultar a comparação viva da PR para a contagem atual.
 - PR #3: aberta, draft, não mesclada; base `Versao-2.0`.
 - Produção `Versao-2.0`: preservada e não alterada.
-- CI #304 (push) e #305 (pull_request): sucesso no head verificado nesta revisão; sintaxe aprovada incluindo `plus.js`; 45/45 testes, 0 falhas.
+- CI #323 (push) e #324 (pull_request): sucesso; sintaxe aprovada incluindo `plus.js`; 48/48 testes, 0 falhas.
 - Service worker: `dojo-cache-v2-12`; backup: formato v5, compatível com v1-v4.
 - Recursos implementados: núcleo 2.0/2.5, missões, metas, foco, timeline e primeira fatia funcional Plus (calistenia, práticas textuais, projetos e relatórios 7/30/90).
 - Plus: armazenamento local separado por usuário/aparelho; backup v5; ainda sem sincronização cloud. Correção de preservação Plus durante hidratação cloud adicionada e coberta por regressão.
