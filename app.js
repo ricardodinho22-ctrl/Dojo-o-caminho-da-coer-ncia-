@@ -6,6 +6,7 @@ import { createFocusSession, normalizeFocusSessions, summarizeFocusSessions, FOC
 import { toggleGoalCompletion } from "./goals.js";
 import { buildTimeline, summarizePeriod } from "./timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
+import { emptyPlusData, normalizePlusData, createRoutine, createWorkout, createPractice, createProject, toggleProjectTask, summarizePlus } from "./plus.js";
 
 let createClient=null;
 
@@ -74,6 +75,7 @@ const S={
   focusSessionsPresent:false,
   customQuotes:["",""],
   reminders:{enabled:false,morning:"07:00",night:"21:00"},
+  plusData:emptyPlusData(),
   sb:null,
   user:null,
   cloudRevision:1,
@@ -105,7 +107,8 @@ function getData(){
     dailyMissions:S.dailyMissions,
     focusSessions:S.focusSessions,
     customQuotes:S.customQuotes,
-    reminders:S.reminders
+    reminders:S.reminders,
+    plusData:S.plusData
   };
 }
 
@@ -119,7 +122,8 @@ function applyProfileSnapshot(snapshot){
     dailyMissions:snapshot.dailyMissions,
     focusSessions:snapshot.focusSessions,
     customQuotes:snapshot.customQuotes,
-    reminders:snapshot.reminders
+    reminders:snapshot.reminders,
+    plusData:S.plusData
   });
   // Persist first: quota/storage errors must not leave memory half-hydrated.
   localStorage.setItem(dataKey(),serialized);
@@ -143,6 +147,7 @@ function load(){
     S.dailyMissions=d.dailyMissions&&typeof d.dailyMissions==="object"&&!Array.isArray(d.dailyMissions)?d.dailyMissions:{};
     S.customQuotes=Array.isArray(d.customQuotes)?d.customQuotes:["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00",...(d.reminders||{})};
+    S.plusData=normalizePlusData(d.plusData);
   }catch{
     S.habits=defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
     S.checks={};
@@ -154,6 +159,7 @@ function load(){
     S.dailyMissions={};
     S.customQuotes=["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00"};
+    S.plusData=emptyPlusData();
   }
 }
 
@@ -368,6 +374,38 @@ function renderDailyMission(){
     }catch(error){toast(error.message);}
   };
 }
+
+function renderPlus(){
+  const data=S.plusData||emptyPlusData();
+  if(!$("plusRoutineList"))return;
+  $("plusRoutineList").innerHTML=data.routines.map(routine=>{
+    const workout=data.workouts.find(item=>item.routineId===routine.id&&item.date===today());
+    const completed=new Set(workout?.completed||[]);
+    const exercises=routine.exercises.map(exercise=>`
+      <div class="plus-exercise"><b>${esc(exercise.name)}</b><small>${exercise.sets} séries · ${exercise.target} ${exercise.unit==="seconds"?"segundos":"repetições"}</small>
+      <div class="plus-series">${Array.from({length:exercise.sets},(_,index)=>`<label><input type="checkbox" data-plus-set="${esc(exercise.id)}:${index}" data-plus-routine="${esc(routine.id)}" ${completed.has(exercise.id+":"+index)?"checked":""}> Série ${index+1}</label>`).join("")}</div></div>`).join("");
+    return `<article class="plus-item"><div class="row"><b>${esc(routine.name)}</b><button type="button" class="link" data-plus-delete-routine="${esc(routine.id)}">Excluir</button></div>${exercises}<div class="buttons"><button type="button" class="primary" data-plus-save-workout="${esc(routine.id)}">Salvar treino de hoje</button></div></article>`;
+  }).join("")||'<p class="tiny muted">Crie sua primeira rotina. Comece com movimentos confortáveis e respeite sua recuperação.</p>';
+  $("plusWorkoutLog").innerHTML=data.workouts.slice().reverse().slice(0,8).map(item=>`<p class="tiny muted">${dateLabel(item.date)} · ${esc(item.routineName)} · ${item.completed.length} série(s) registradas</p>`).join("");
+  const kindLabels={meditation:"Meditação",breathing:"Respiração",mantra:"Mantra"};
+  $("plusPracticeHistory").innerHTML=data.practices.slice().reverse().slice(0,12).map(item=>`<article class="plus-item"><b>${kindLabels[item.kind]} · ${item.minutes} min</b><small>${dateLabel(item.date)}</small>${item.note?`<p>${esc(item.note)}</p>`:""}</article>`).join("")||'<p class="tiny muted">Suas práticas registradas aparecerão aqui.</p>';
+  $("plusProjectList").innerHTML=data.projects.map(project=>`<article class="plus-item"><div class="row"><b>${esc(project.title)}</b><small>${project.paused?"Pausado":"Em andamento"}</small></div>${project.intent?`<p class="tiny muted">${esc(project.intent)}</p>`:""}${project.dueDate?`<small>Prazo: ${dateLabel(project.dueDate)}</small>`:""}<div class="plus-project-tasks">${project.tasks.map(task=>`<label><input type="checkbox" data-plus-task="${esc(task.id)}" data-plus-project="${esc(project.id)}" ${task.done?"checked":""}><span class="${task.done?"is-done":""}">${esc(task.title)}</span></label>`).join("")}</div><div class="buttons"><button type="button" class="secondary" data-plus-pause="${esc(project.id)}">${project.paused?"Retomar":"Pausar"}</button><button type="button" class="secondary" data-plus-delete-project="${esc(project.id)}">Excluir</button></div></article>`).join("")||'<p class="tiny muted">Projetos ajudam a transformar uma intenção em próximos passos possíveis.</p>';
+  renderPlusReport(7);
+  document.querySelectorAll("[data-plus-save-workout]").forEach(button=>button.onclick=()=>{
+    const routine=data.routines.find(item=>item.id===button.dataset.plusSaveWorkout);if(!routine)return;
+    const completed=[...document.querySelectorAll("[data-plus-routine]")].filter(input=>input.dataset.plusRoutine===routine.id&&input.checked).map(input=>input.dataset.plusSet);
+    try{const entry=createWorkout({routine,date:today(),completed});S.plusData.workouts=S.plusData.workouts.filter(item=>!(item.routineId===routine.id&&item.date===today()));S.plusData.workouts.push(entry);save();render();toast("Treino registrado. Respeite seu ritmo.");}catch(error){toast(error.message);}
+  });
+  document.querySelectorAll("[data-plus-delete-routine]").forEach(button=>button.onclick=()=>{if(!confirm("Excluir esta rotina? O histórico de treinos será preservado."))return;S.plusData.routines=S.plusData.routines.filter(item=>item.id!==button.dataset.plusDeleteRoutine);save();render();});
+  document.querySelectorAll("[data-plus-task]").forEach(input=>input.onchange=()=>{const project=S.plusData.projects.find(item=>item.id===input.dataset.plusProject);if(!project)return;try{S.plusData.projects=S.plusData.projects.map(item=>item.id===project.id?toggleProjectTask(project,input.dataset.plusTask):item);save();render();}catch(error){toast(error.message);}});
+  document.querySelectorAll("[data-plus-pause]").forEach(button=>button.onclick=()=>{const project=S.plusData.projects.find(item=>item.id===button.dataset.plusPause);if(!project)return;project.paused=!project.paused;save();render();});
+  document.querySelectorAll("[data-plus-delete-project]").forEach(button=>button.onclick=()=>{if(!confirm("Excluir este projeto e suas etapas?"))return;S.plusData.projects=S.plusData.projects.filter(item=>item.id!==button.dataset.plusDeleteProject);save();render();});
+}
+function renderPlusReport(days){
+  const report=summarizePlus(S.plusData,days,today());
+  $("plusReport").innerHTML=`<div class="stats plus-stats"><div><b>${report.workouts}</b><small>treinos</small></div><div><b>${report.setsCompleted}</b><small>séries concluídas</small></div><div><b>${report.practiceMinutes}</b><small>minutos de prática</small></div></div><p class="tiny muted">Período de ${days} dias · ${report.practices} prática(s) de atenção · ${report.activeProjects} projeto(s) ativo(s) · ${report.tasksCompleted} etapa(s) concluída(s).</p><p class="tiny muted">Os números descrevem registros, não seu valor pessoal. A ausência de registro não significa ausência de esforço.</p>`;
+}
+
 function render(){
   const active=S.habits;
 
@@ -426,6 +464,7 @@ function render(){
   renderPersonalSettings();
   renderFocusSessions();
   renderTimeline();
+  renderPlus();
 
   $("journalHistory").innerHTML=S.journal.slice().reverse().map(j=>`
     <div class="history">
@@ -661,7 +700,7 @@ $("reviewForm").onsubmit=e=>{
 $("export").onclick=()=>{
   const blob=new Blob([
     JSON.stringify({
-      formatVersion:4,
+      formatVersion:5,
       exportedAt:new Date().toISOString(),
       habits:S.habits,
       checks:S.checks,
@@ -671,7 +710,8 @@ $("export").onclick=()=>{
       dailyMissions:S.dailyMissions,
       focusSessions:S.focusSessions,
       customQuotes:S.customQuotes,
-      reminders:S.reminders
+      reminders:S.reminders,
+      plusData:S.plusData
     },null,2)
   ],{type:"application/json"});
 
@@ -708,7 +748,7 @@ async function fetchLatestProfile(client,userId){
 }
 
 function profilePayload(userId,snapshot,revision){
-  const {customQuotes,dailyMissions,focusSessions,...profileData}=snapshot;
+  const {customQuotes,dailyMissions,focusSessions,plusData,...profileData}=snapshot;
   return {user_id:userId,...profileData,daily_missions:dailyMissions||{},focus_sessions:focusSessions||[],custom_quotes:customQuotes,revision,updated_at:new Date().toISOString()};
 }
 
@@ -1209,7 +1249,8 @@ $("importBackup").onchange=async(event)=>{
       focusSessions:imported.focusSessions,
       focusSessionsPresent:true,
       customQuotes:imported.customQuotes,
-      reminders:imported.reminders
+      reminders:imported.reminders,
+      plusData:imported.plusData
     };
     commitBackupSnapshot({
       storage:localStorage,
@@ -1227,6 +1268,31 @@ $("importBackup").onchange=async(event)=>{
     event.target.value="";
   }
 };
+
+
+$("plusRoutineForm").onsubmit=event=>{
+  event.preventDefault();const form=new FormData(event.currentTarget);
+  try{
+    const exercises=String(form.get("exercises")||"").split("\n").map(line=>line.trim()).filter(Boolean).map((line,index)=>{
+      const parts=line.split("|").map(value=>value.trim());
+      if(parts.length!==4)throw new Error("Linha "+(index+1)+": use nome | séries | alvo | reps ou seconds.");
+      return {name:parts[0],sets:Number(parts[1]),target:Number(parts[2]),unit:parts[3]};
+    });
+    S.plusData.routines.push(createRoutine({name:form.get("name"),exercises}));
+    save();event.currentTarget.reset();render();toast("Rotina criada.");
+  }catch(error){toast(error.message);}
+};
+$("plusPracticeForm").onsubmit=event=>{
+  event.preventDefault();const form=new FormData(event.currentTarget);
+  try{S.plusData.practices.push(createPractice({kind:form.get("kind"),minutes:form.get("minutes"),note:form.get("note"),date:today()}));save();event.currentTarget.reset();render();toast("Prática registrada.");}
+  catch(error){toast(error.message);}
+};
+$("plusProjectForm").onsubmit=event=>{
+  event.preventDefault();const form=new FormData(event.currentTarget);
+  try{const tasks=String(form.get("tasks")||"").split("\n").map(value=>value.trim()).filter(Boolean);S.plusData.projects.push(createProject({title:form.get("title"),intent:form.get("intent"),dueDate:form.get("dueDate")||null,tasks}));save();event.currentTarget.reset();render();toast("Projeto criado. Escolha uma próxima ação possível.");}
+  catch(error){toast(error.message);}
+};
+document.querySelectorAll("[data-plus-period]").forEach(button=>button.onclick=()=>renderPlusReport(Number(button.dataset.plusPeriod)));
 
 let reminderInterval=null;
 function startReminderChecks(){
