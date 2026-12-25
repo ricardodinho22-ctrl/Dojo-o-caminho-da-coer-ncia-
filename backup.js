@@ -73,6 +73,33 @@ function validateMission(mission, key) {
   }
 }
 
+/**
+ * Persists a fully validated backup before mutating live application state.
+ * If the data write fails, the pending-sync marker is restored and state is untouched.
+ */
+export function commitBackupSnapshot({ storage, dataKey, pendingKey, snapshot, state }) {
+  requireCondition(storage && typeof storage.setItem === "function", "Armazenamento local indisponível.");
+  requireCondition(typeof dataKey === "string" && dataKey.length > 0, "Chave de dados inválida.");
+  requireCondition(isRecord(snapshot) && isRecord(state), "Snapshot de restauração inválido.");
+
+  const previousPending = pendingKey ? storage.getItem(pendingKey) : null;
+  try {
+    if (pendingKey) storage.setItem(pendingKey, "1");
+    storage.setItem(dataKey, JSON.stringify(snapshot));
+  } catch (error) {
+    if (pendingKey) {
+      try {
+        if (previousPending === null) storage.removeItem(pendingKey);
+        else storage.setItem(pendingKey, previousPending);
+      } catch {}
+    }
+    throw error;
+  }
+
+  Object.assign(state, snapshot);
+  return true;
+}
+
 export function validateBackup(input) {
   requireCondition(isRecord(input), "O arquivo não contém um objeto JSON válido.");
   requireCondition(
