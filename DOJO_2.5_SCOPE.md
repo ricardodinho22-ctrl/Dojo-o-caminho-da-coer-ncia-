@@ -5,7 +5,7 @@
 - Branch candidata: `dojo-2.5-release-candidate`, baseada em `Versao-2.0`.
 - A candidata está à frente da base e 0 commits atrás; consulte a comparação viva da PR para a contagem atual.
 - PR #3: draft, aberta e não mesclada. Produção permanece intacta.
-- CI #304/#305: sintaxe aprovada e 45/45 testes, 0 falhas.
+- CI #323/#324: sintaxe aprovada e 48/48 testes, 0 falhas.
 - Backup v5 com compatibilidade v1-v4; service worker cache v2-12.
 - Primeira fatia Plus funcional: calistenia, práticas textuais, projetos e relatórios 7/30/90.
 - Plus permanece local-only e entra no backup; não é enviado ao Supabase.
