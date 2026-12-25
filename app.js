@@ -109,6 +109,23 @@ function getData(){
   };
 }
 
+function applyProfileSnapshot(snapshot){
+  const serialized=JSON.stringify({
+    habits:snapshot.habits,
+    checks:snapshot.checks,
+    journal:snapshot.journal,
+    goals:snapshot.goals,
+    reviews:snapshot.reviews,
+    dailyMissions:snapshot.dailyMissions,
+    focusSessions:snapshot.focusSessions,
+    customQuotes:snapshot.customQuotes,
+    reminders:snapshot.reminders
+  });
+  // Persist first: quota/storage errors must not leave memory half-hydrated.
+  localStorage.setItem(dataKey(),serialized);
+  Object.assign(S,snapshot);
+}
+
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(dataKey())||"{}");
@@ -771,19 +788,9 @@ async function resolveSyncConflict(choice){
       if(!isCurrentSession())return;
       if(!remote)throw new Error("O perfil remoto não foi encontrado.");
       const remoteSnapshot=normalizeCloudProfile(remote,defaults.map((name,i)=>({id:"h"+i,name,custom:false})));
+      applyProfileSnapshot(remoteSnapshot);
       S.cloudRevision=remote.revision||1;
       S.cloudExists=true;
-      S.habits=remoteSnapshot.habits;
-      S.checks=remoteSnapshot.checks;
-      S.journal=remoteSnapshot.journal;
-      S.goals=remoteSnapshot.goals;
-      S.reviews=remoteSnapshot.reviews;
-      S.focusSessions=remoteSnapshot.focusSessions;
-      S.focusSessionsPresent=remoteSnapshot.focusSessionsPresent;
-      S.dailyMissions=remoteSnapshot.dailyMissions;
-      S.customQuotes=remoteSnapshot.customQuotes;
-      S.reminders=remoteSnapshot.reminders;
-      localStorage.setItem(dataKey(),JSON.stringify(getData()));
       if(pendingSyncKey())localStorage.removeItem(pendingSyncKey());
       hideSyncConflict();
       render();
@@ -873,17 +880,7 @@ async function loadCloud(){
         cloudSave();
         return;
       }
-      S.habits=remoteSnapshot.habits;
-      S.checks=remoteSnapshot.checks;
-      S.journal=remoteSnapshot.journal;
-      S.goals=remoteSnapshot.goals;
-      S.reviews=remoteSnapshot.reviews;
-      S.focusSessions=remoteSnapshot.focusSessions;
-      S.focusSessionsPresent=remoteSnapshot.focusSessionsPresent;
-      S.dailyMissions=remoteSnapshot.dailyMissions;
-      S.customQuotes=remoteSnapshot.customQuotes;
-      S.reminders=remoteSnapshot.reminders;
-      localStorage.setItem(dataKey(),JSON.stringify(getData()));
+      applyProfileSnapshot(remoteSnapshot);
       if(syncKeyAtStart)localStorage.removeItem(syncKeyAtStart);
       S.cloudReady=true;
       render();
