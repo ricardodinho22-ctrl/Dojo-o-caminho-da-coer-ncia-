@@ -336,3 +336,16 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - GitHub Actions run #215, commit `352b7ebf95131fdf4e1e26644869d78aac1722e9`: **sintaxe aprovada; 35 testes aprovados; 0 falhas**.
 - O novo teste verifica a normalização completa do perfil remoto, rejeição de campos inválidos e a ordem de validação, persistência local e aplicação em memória.
 - O CI confirma testes automatizados, não substitui o teste manual de contas, aparelhos, conflito, armazenamento e restauração.
+
+
+### Primeira implementação funcional DOJO Plus — 25/12/2026
+- Criado o módulo de domínio plus.js com validação de rotinas, exercícios, treinos, práticas de atenção e projetos; relatórios agregados por período.
+- Interface integrada à navegação: rotina de calistenia com marcação de séries, registro de práticas de meditação/respiração/mantra, projetos com etapas e relatórios 7/30/90 dias.
+- Os dados Plus são armazenados localmente no snapshot por conta e incluídos no backup JSON v5; backups v1-v4 continuam aceitos e recebem Plus vazio por padrão.
+- Adicionado o cache do módulo plus.js no service worker e elevado o cache para dojo-cache-v2-12.
+- Migration aditiva version 7 preparada em supabase/migrations/20261225090000_dojo_plus_data.sql e schema.sql atualizado. **A migration não foi aplicada.**
+- A sincronização Plus não está ativada: o perfil remoto ainda não recebe plus_data, pois é necessário validar schema/RLS e aplicar a migration em ambiente controlado. A interface avisa que dados Plus ficam no aparelho; exportação v5 permite transferência manual.
+- Não foram incluídos áudios; práticas usam registro e orientação textual até existirem ativos originais/licenciados. Temporizador guiado, temporizador de descanso, vínculo direto de tarefas a metas/missões e refinamentos de relatório continuam como melhorias beta.
+- Suíte CI no commit c127dacfd4b6678a290b43920c0807aa4bc8dd22: run #267 concluiu com sucesso; sintaxe aprovada e **44/44 testes aprovados, 0 falhas**.
+- Após esse run foram adicionados testes adicionais para backup Plus v5, validação de unidade/exercício e relatórios 30/90 dias. A execução CI do commit mais recente ainda precisa ser consultada antes de declarar esses testes aprovados.
+- Produção Versao-2.0 permanece intacta; PR #3 permanece draft e não mesclada.
