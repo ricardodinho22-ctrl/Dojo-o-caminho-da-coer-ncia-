@@ -67,7 +67,7 @@ function validateMission(mission, key) {
       requireCondition(isRecord(entry), `Missão ${key}: evento inválido.`);
     }
   }
-  if (mission.closing !== null) {
+  if (mission.closing !== undefined && mission.closing !== null) {
     requireCondition(isRecord(mission.closing), `Missão ${key}: fechamento inválido.`);
     requireCondition(typeof mission.closing.completed === "boolean", `Missão ${key}: conclusão inválida.`);
   }
@@ -153,8 +153,9 @@ export function validateBackup(input) {
   requireCondition(isRecord(dailyMissions), "Lista de missões diárias inválida.");
   requireCondition(Object.keys(dailyMissions).length <= 10000, "O backup contém missões demais.");
   for (const [key, mission] of Object.entries(dailyMissions)) {
+    const isArchivedMissionKey = /^\d{4}-\d{2}-\d{2}#[^#]{1,120}$/.test(key) && isDate(key.slice(0, 10));
     requireCondition(
-      isDate(key) || /^\d{4}-\d{2}-\d{2}#[^#]{1,120}$/.test(key),
+      isDate(key) || isArchivedMissionKey,
       `Chave de missão inválida: ${key}.`
     );
     validateMission(mission, key);
