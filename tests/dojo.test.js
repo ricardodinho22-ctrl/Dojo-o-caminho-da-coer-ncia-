@@ -476,12 +476,13 @@ test("focus history ignores malformed cloud records before rendering or reportin
 test("cloud save ignores delayed conflict reads and errors after account or client changes", async () => {
   const app = await read("../app.js");
   const start = app.indexOf("async function cloudSave(){");
-  const end = app.indexOf("\\n\\nasync function resolveSyncConflict", start);
+  const end = app.indexOf("async function resolveSyncConflict", start);
   assert.ok(start >= 0 && end > start, "cloud save should remain isolated");
   const saver = app.slice(start, end);
-  const guardedFetch = "const remote=await fetchLatestProfile(client,userId);\\n";
-  assert.equal(saver.split(guardedFetch).length - 1, 2);
-  assert.equal((saver.match(/if\\(!S\\.user\\|\\|S\\.user\\.id!==userId\\|\\|S\\.sb!==client\\)return;/g) || []).length, 2);
+  const fetchCall = "const remote=await fetchLatestProfile(client,userId);";
+  const sessionGuard = "if(!S.user||S.user.id!==userId||S.sb!==client)return;";
+  assert.equal(saver.split(fetchCall).length - 1, 2);
+  assert.equal(saver.split(sessionGuard).length - 1, 2);
   assert.ok(saver.includes('if(S.user?.id===userId&&S.sb===client)status("Falha na sincronização:'));
   assert.ok(saver.includes('if(S.user?.id===userId&&S.sb===client)status("Fila de sincronização:'));
 });
