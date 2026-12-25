@@ -135,7 +135,7 @@ test("backup v4 includes missions and focus sessions while accepting previous fo
   assert.match(app, /formatVersion:5/);
   assert.match(app, /dailyMissions:S\.dailyMissions/);
   const backup = await read("../backup.js");
-  assert.match(backup, /\[undefined, 1, 2, 3, 4\]/);
+  assert.match(backup, /\[undefined, 1, 2, 3, 4, 5\]/);
 });
 
 
@@ -566,4 +566,19 @@ test("cloud hydration validates and persists a complete snapshot before applying
   assert.ok(applied>=0&&ready>applied&&rendered>ready);
   const resolver = app.slice(app.indexOf("async function resolveSyncConflict(choice)"), app.indexOf(' $("keepLocalVersion")'));
   assert.ok(resolver.indexOf("normalizeCloudProfile(remote") < resolver.indexOf("applyProfileSnapshot(remoteSnapshot)"));
+});
+
+test("Plus workspace is wired to the UI, local snapshot and versioned backup", async () => {
+  const [html,app,backup,sql,migration] = await Promise.all([
+    read("../index.html"),read("../app.js"),read("../backup.js"),
+    read("../schema.sql"),read("../supabase/migrations/20261225090000_dojo_plus_data.sql")
+  ]);
+  for(const id of ["plusRoutineForm","plusPracticeForm","plusProjectForm","plusReport"]) assert.ok(html.includes('id="'+id+'"'));
+  assert.match(app,/plusData:S\.plusData/);
+  assert.match(app,/plusData:imported\.plusData/);
+  assert.match(app,/plusData\s*,\.\.\.profileData/);
+  assert.match(backup,/normalizePlusData\(input\.plusData\)/);
+  assert.match(sql,/plus_data jsonb not null/i);
+  assert.match(migration,/add column if not exists plus_data jsonb/i);
+  assert.match(migration,/version, description\)\s*values \(7/i);
 });
