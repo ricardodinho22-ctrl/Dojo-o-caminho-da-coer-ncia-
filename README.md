@@ -47,7 +47,7 @@ python -m http.server 8000
 
 Abra `http://localhost:8000`. Para testes automatizados, execute `npm test`.
 
-O GitHub Actions executa verificação de sintaxe e a suíte automatizada. Na candidata, o run #283 (25/12/2026) passou no commit `37213214bf3f43662f4a52a72d51c142a4105b60`; a suíte registrada no log da rodada tem 45 testes aprovados e 0 falhas. CI não substitui os testes manuais em Android/desktop, offline, backup/restauração e Plus.
+O GitHub Actions executa verificação de sintaxe e a suíte automatizada. Na candidata, o run #294 (25/12/2026) passou no commit `1f3df528fca2b22800c0739a909981cd8915e927`; sintaxe incluindo `plus.js`, 45 testes aprovados e 0 falhas. CI não substitui os testes manuais em Android/desktop, offline, backup/restauração e Plus.
 
 ## Supabase e segurança
 
