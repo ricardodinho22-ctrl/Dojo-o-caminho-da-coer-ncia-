@@ -30,15 +30,26 @@ export function createFocusSession({ id, date, durationMinutes, startedAt, compl
   };
 }
 
+export function normalizeFocusSessions(sessions = []) {
+  if (!Array.isArray(sessions)) return [];
+  return sessions.flatMap(session => {
+    try {
+      return [createFocusSession(session)];
+    } catch {
+      return [];
+    }
+  });
+}
+
 export function summarizeFocusSessions(sessions = []) {
-  const valid = Array.isArray(sessions) ? sessions : [];
-  const minutes = valid.reduce((total, session) => total + Number(session.durationMinutes || 0), 0);
+  const valid = normalizeFocusSessions(sessions);
+  const minutes = valid.reduce((total, session) => total + session.durationMinutes, 0);
   return {
     count: valid.length,
     minutes,
     byDuration: Object.fromEntries(FOCUS_DURATIONS.map(duration => [
       duration,
-      valid.filter(session => Number(session.durationMinutes) === duration).length
+      valid.filter(session => session.durationMinutes === duration).length
     ]))
   };
 }
