@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - dojo-2.5-dev
+      - dojo-2.5-release-candidate
       - Versao-2.0
 
 permissions:
