@@ -559,7 +559,8 @@ test("cloud hydration validates and persists a complete snapshot before applying
   assert.match(app, /localStorage\.setItem\(dataKey\(\),serialized\);\s*Object\.assign\(S,snapshot\);/);
   const load = app.slice(app.indexOf("async function loadCloud()"), app.indexOf("function handleSignedOut()"));
   assert.ok(load.indexOf("normalizeCloudProfile(data") < load.indexOf("S.cloudExists=true"));
-  assert.ok(load.indexOf("applyProfileSnapshot(remoteSnapshot)") < load.indexOf("S.cloudReady=true;\s*render()"));
+  assert.ok(load.indexOf("applyProfileSnapshot(remoteSnapshot)") >= 0);
+  assert.match(load, /applyProfileSnapshot\\(remoteSnapshot\\);[\\s\\S]*?S\\.cloudReady=true;\\s*render\\(\\);/);
   const resolver = app.slice(app.indexOf("async function resolveSyncConflict(choice)"), app.indexOf(' $("keepLocalVersion")'));
   assert.ok(resolver.indexOf("normalizeCloudProfile(remote") < resolver.indexOf("applyProfileSnapshot(remoteSnapshot)"));
 });
