@@ -67,7 +67,7 @@ Este roteiro separa CI automatizado, verificações no Supabase e testes manuais
 
 ## 8. PWA e segurança do cache
 
-1. Instalar o PWA no Android e testar atualização para cache `dojo-cache-v2-10`.
+1. Instalar o PWA no Android e testar atualização para cache `dojo-cache-v2-11`.
 2. Testar navegação online e offline.
 3. Testar retorno online e carregamento de módulos estáticos.
 4. Confirmar que requisições do Supabase, Auth, APIs e domínios externos não são armazenadas no Cache Storage.
@@ -168,3 +168,12 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 6. Durante um conflito, escolher a versão da nuvem com perfil válido e confirmar carregamento completo.
 7. Repetir a escolha da nuvem com perfil inválido; confirmar que o conflito permanece disponível e a versão local continua intacta.
 8. Repetir com dados legados válidos da versão 2.0 para garantir compatibilidade.
+
+
+## 20. Restauração transacional de backup — 25/12/2026
+- A importação valida o JSON completo antes de pedir confirmação.
+- Após a confirmação, grava primeiro o snapshot validado no armazenamento local e registra a sincronização pendente; somente então aplica o snapshot ao estado em memória.
+- Se a gravação falhar, o estado em memória permanece intacto e o marcador de sincronização anterior é restaurado.
+- Foram adicionados três testes de regressão em `backup-atomic.test.js`: gravação antes da aplicação, falha de persistência sem mutação do estado e restauração do marcador pendente.
+- O CI do novo commit está em execução; atualizar o número final de testes e o resultado somente após o workflow terminar.
+- Testes manuais de restauração com dados reais e armazenamento cheio continuam pendentes no roteiro beta.
