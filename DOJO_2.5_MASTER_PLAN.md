@@ -167,3 +167,17 @@ Solicitar ao responsável somente quando necessário:
 - O service worker mantém navegação network-first, cache estático em allowlist e não armazena respostas de APIs/autenticação/outros domínios.
 - GitHub Actions run #180, commit `ea2b3ebb51be3fe1218e7d95dd72e523cb24b82a`: sintaxe aprovada e 32 testes aprovados, 0 falhas.
 - A comparação atual da branch candidata com `Versao-2.0` é 35 commits à frente e 0 atrás. Produção permanece intacta.
+
+
+## Rodada DOJO Plus — primeira fatia funcional (25/12/2026)
+- [x] Criar módulo de domínio com validação de rotinas, treinos, práticas e projetos.
+- [x] Integrar tela Plus à navegação.
+- [x] Incluir séries, registros de treino, práticas textuais, projetos e relatórios 7/30/90.
+- [x] Incluir dados Plus no backup v5 e preservar compatibilidade v1-v4.
+- [x] Preparar migration aditiva version 7; sem aplicação no banco até validar acesso, schema e RLS.
+- [ ] Ativar sincronização Supabase após migration e testes em ambiente de teste.
+- [ ] Concluir temporizadores, integrações de tarefas com metas/missões, áudio original/licenciado e refinamentos de relatórios.
+- [ ] Validar em Android/desktop, troca de contas, offline, backup e acessibilidade.
+- [ ] Aprovação final de beta, CORS, auditoria Supabase e revisão legal.
+
+**Estado real:** a primeira fatia dos módulos está no código da candidata, mas os dados Plus são locais nesta etapa; ainda não é um lançamento público completo.
