@@ -381,3 +381,13 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 4. CORS/preflight e fluxo de exclusão com conta descartável (sem repetir a bateria de conta já aprovada, salvo necessidade).
 5. Preencher responsável e contato, revisar privacidade/termos e concluir revisão jurídica.
 6. Confirmar Pages, revisar diff final, aprovação explícita, merge e smoke test pós-deploy.
+
+
+### Preservação dos dados Plus durante hidratação cloud — 25/12/2026
+- Revisão do fluxo identificou que `normalizeCloudProfile()` devolvia Plus vazio, pois os dados Plus não são enviados ao Supabase. Ao aplicar esse snapshot, o estado em memória poderia substituir os dados Plus locais por listas vazias.
+- Correção: `normalizeCloudProfile(profile, defaultHabits, localPlusData)` recebe os dados Plus locais como entrada e os preserva no snapshot normalizado; `applyProfileSnapshot()` persiste `snapshot.plusData` antes de aplicar o snapshot.
+- Os caminhos de hidratação inicial e resolução de conflito que escolhe a nuvem passam explicitamente `S.plusData`; a coluna remota continua fora do payload enquanto a migration v7 não for validada/aplicada.
+- Teste de regressão verifica que rotinas Plus locais sobrevivem à normalização do perfil remoto e que o app utiliza os dados Plus preservados nos dois caminhos.
+- Workflow ampliado para executar `node --check plus.js` explicitamente.
+- GitHub Actions run #294, commit `1f3df528fca2b22800c0739a909981cd8915e927`: sintaxe aprovada, **45/45 testes aprovados, 0 falhas**.
+- Este bug foi corrigido antes de qualquer publicação. A candidata segue em draft e não mesclada. Ainda falta teste manual no aparelho com dados Plus reais, especialmente após login e resolução de conflito.
