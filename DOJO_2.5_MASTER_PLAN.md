@@ -138,3 +138,10 @@ Solicitar ao responsável somente quando necessário:
 | 25/12/2026 | Criação da branch candidata | Concluída; produção preservada |
 
 **Status geral:** em preparação/auditoria. Não é uma versão liberada para publicação.
+
+
+## Atualização de execução — 25/12/2026
+- A validação de calendário real foi aplicada em `timeline.js`; o 29º teste cobre datas impossíveis.
+- A sintaxe do módulo e quatro verificações Node.js isoladas passaram. A execução integral do CI após a alteração ainda não foi retornada pelo GitHub.
+- Foi aberta a PR draft #3 (`[DRAFT] DOJO 2.5 — auditoria e candidato (não publicar)`) para manter o candidato revisável e preparar a validação. Ela permanece aberta, sem merge, sem publicação e sem deploy.
+- O candidato tem como base o commit `13cb57ba586f0d3da8d423550a4fc49ea7678a06`; a branch `Versao-2.0` permanece intacta.
