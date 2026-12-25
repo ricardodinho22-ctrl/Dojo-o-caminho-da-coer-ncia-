@@ -13,8 +13,9 @@ Este roteiro separa CI automatizado, verificações no Supabase e testes manuais
 
 - [x] Sintaxe JavaScript verificada no GitHub Actions.
 - [x] Testes de reflexões, IDs estáticos, cache PWA, RLS, missões, backup, segurança, metas, foco e linha do tempo.
-- [x] Última suíte confirmada: 28 testes aprovados, 0 falhas, no commit `13cb57ba586f0d3da8d423550a4fc49ea7678a06` (GitHub Actions, 14/12/2026).
+- [x] Última suíte de código confirmada: 33 testes aprovados, 0 falhas, no commit `f6f8921f46aa21a8ee0f3e2f66c46ec1febbcdc5` (GitHub Actions run #190, 25/12/2026).
 - [ ] Adicionar testes de navegador automatizados para fluxos integrados quando a infraestrutura de browser test estiver definida.
+- [x] Compatibilidade de missão legada sem `closing` e rejeição de datas impossíveis em chaves arquivadas (teste 33).
 
 ## 3. Supabase e persistência
 
