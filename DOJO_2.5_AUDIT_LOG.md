@@ -317,5 +317,5 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - A validação agora aceita `closing` ausente ou nulo e continua validando a estrutura quando o fechamento está presente.
 - Chaves de missões arquivadas agora exigem uma data real antes do separador `#`, não apenas o padrão textual de data.
 - Foi adicionado o 33º teste automatizado cobrindo a compatibilidade legada e a rejeição de data impossível em chave arquivada.
-- O commit de código/testes é `f6f8921`; GitHub Actions run #190 foi iniciado e ainda está aguardando execução no momento deste registro.
+- O commit de código/testes é `f6f8921`; GitHub Actions run #190 concluiu com sucesso: sintaxe aprovada, 33 testes aprovados e 0 falhas.
 - Nenhuma alteração em Supabase, Edge Function ou branch de produção.
