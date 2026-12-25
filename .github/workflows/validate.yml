@@ -26,6 +26,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check plus.js
           node --check daily-mission.js
           node --check backup.js
           node --check goals.js
