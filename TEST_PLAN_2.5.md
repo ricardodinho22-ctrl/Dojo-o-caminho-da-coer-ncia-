@@ -149,3 +149,10 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 - `cloudSave()` verifica usuário e cliente após leituras remotas de conflito e limita mensagens de erro à sessão atual.
 - GitHub Actions run #175: sintaxe aprovada, 32 testes aprovados, 0 falhas.
 - O beta manual continua obrigatório para troca de conta, conflito real, Android/offline e restauração de backup.
+
+
+## 18. Compatibilidade de missões em backups legados
+1. Importar um backup com missão antiga sem a propriedade opcional `closing`; confirmar que é aceito.
+2. Importar uma missão com `closing: null`; confirmar que é aceita.
+3. Tentar importar chave arquivada com data impossível, por exemplo `2026-02-31#id`; confirmar rejeição antes de qualquer alteração nos dados.
+4. Confirmar que backups válidos atuais continuam preservando missões arquivadas.
