@@ -240,3 +240,39 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - O estado de presença do campo local não é marcado prematuramente antes de a hidratação inicial terminar.
 - O teste comportamental cobre a combinação e a deduplicação dos históricos.
 - A suíte continua com 27 testes declarados; execução de CI após as alterações ainda não confirmada.
+
+
+## Rodada de auditoria — 25/12/2026
+
+### Referência e controle de versão
+- A referência `Versao-2.0` foi consultada como base atual; seu commit identificado foi `13cb57ba586f0d3da8d423550a4fc49ea7678a06`.
+- Foi criada a branch isolada `dojo-2.5-release-candidate` a partir dessa referência. Nenhum arquivo da branch de produção foi alterado nesta rodada.
+- A branch histórica `dojo-2.5-dev` está seis commits atrás de `Versao-2.0` segundo a comparação do GitHub. Ela foi preservada, sem reset ou exclusão.
+- O documento `DOJO_2.5_MASTER_PLAN.md` passa a centralizar fases, critérios de aceite, bloqueios e dependências do responsável.
+
+### CI confirmado
+- Workflow `DOJO validation`, execução #126, commit `13cb57ba586f0d3da8d423550a4fc49ea7678a06`.
+- Resultado: **success**.
+- Sintaxe JavaScript: aprovada.
+- Testes automatizados: **28 aprovados, 0 falhas**.
+- O aviso de depreciação do runtime Node 20 das actions foi observado nos logs; o workflow declara Node.js 22 para o projeto. Avaliar atualização futura das actions, sem misturar essa manutenção com a liberação funcional.
+
+### Supabase — verificação bloqueada
+- `get_project` retornou o projeto `rhqfrsaiooddrudhbhum` como `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- `list_edge_functions` confirmou `delete-account` ativa, versão 4, `verify_jwt=true`.
+- `list_migrations` e uma consulta SQL somente de leitura falharam com `password authentication failed for user postgres`.
+- `get_issues` retornou verificações indisponíveis/hibernação para outro identificador interno; não é evidência de ausência de problemas.
+- Nenhuma migration, política, grant, configuração de Auth ou dado foi alterado nesta rodada. A auditoria de schema/RLS fica **bloqueada**, até restabelecer a conexão administrativa e confirmar o projeto correto.
+
+### Observações de código para revisão posterior
+- A sincronização usa atualização condicional pela coluna `revision`, detecta retorno sem linha e abre conflito explícito; também impede gravação antes de terminar a hidratação inicial. Os testes atuais verificam parte dessas barreiras por inspeção estática, mas ainda falta teste integrado concorrente com duas sessões reais.
+- Conteúdo de diário, hábitos, metas e timeline passa por `esc()` em pontos de inserção HTML inspecionados. Completar revisão de todos os templates dinâmicos e validação de dados carregados da nuvem.
+- `timeline.js` valida datas por formato textual em alguns caminhos; avaliar validação de calendário real e dados malformados antes de ampliar os relatórios.
+- `privacy.html` e `terms.html` identificam-se como minutas e exigem responsável, canal de suporte/privacidade e revisão jurídica antes do beta público.
+
+### Próximas ações
+1. Revalidar conexão administrativa Supabase e schema/RLS sem fazer alterações.
+2. Revisar integralmente fluxo de sync e testes de concorrência.
+3. Revisar validação de dados remotos e datas em timeline.
+4. Executar beta funcional Android/desktop e CORS com contas descartáveis.
+5. Atualizar este log com evidência de cada teste, sem declarar aprovação por inferência.
