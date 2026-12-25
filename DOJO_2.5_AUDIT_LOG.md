@@ -319,3 +319,13 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - Foi adicionado o 33º teste automatizado cobrindo a compatibilidade legada e a rejeição de data impossível em chave arquivada.
 - O commit de código/testes é `f6f8921`; GitHub Actions run #190 concluiu com sucesso: sintaxe aprovada, 33 testes aprovados e 0 falhas.
 - Nenhuma alteração em Supabase, Edge Function ou branch de produção.
+
+
+### Hidratação atômica de perfil remoto — 25/12/2026
+- A leitura de `loadCloud()` e da escolha explícita de versão da nuvem identificou aplicação campo a campo do perfil remoto. Um campo malformado poderia lançar exceção após parte do estado já ter sido substituída.
+- Criada `normalizeCloudProfile()` em `backup.js`: constrói um snapshot completo usando o validador de backup, incluindo hábitos, marcações, diário, metas, revisões, missões, foco, frases e lembretes.
+- `loadCloud()` e `resolveSyncConflict("cloud")` agora validam o registro inteiro antes de alterar o estado em memória.
+- Criada `applyProfileSnapshot()`: grava o snapshot completo no armazenamento local antes de aplicar o objeto ao estado; se a gravação local falhar, o estado em memória permanece inalterado.
+- Acrescentados testes para campos remotos inválidos (metas, datas de marcação e lembretes) e para a ordem validar → persistir → aplicar.
+- Commit de código/testes: `5d4b1da4761c756a553e6ddce5df09953aacb79f`. GitHub Actions run #205 foi localizado, mas estava `queued` na última consulta. **Não declarar a nova suíte aprovada até o run terminar.**
+- A alteração está somente na branch candidata; nenhuma alteração no Supabase ou em `Versao-2.0`.
