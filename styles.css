@@ -60,3 +60,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .timeline-mission .timeline-marker,.timeline-goal .timeline-marker{background:var(--gold2)}
 .timeline-journal .timeline-marker,.timeline-review .timeline-marker{background:#b4a0c9}
 @media(max-width:390px){nav{padding-left:1px;padding-right:1px}.nav{min-width:0;flex:1}.nav b{font-size:17px}.nav small{font-size:8px}}
+
+/* DOJO — controles nativos no tema escuro */
+select{
+  width:100%;
+  min-width:0;
+  background:#111314;
+  color:var(--text);
+  color-scheme:dark;
+  border:1px solid #3a3e40;
+  border-radius:8px;
+  padding:12px;
+  font:inherit;
+  outline:none;
+}
+select:focus{border-color:var(--gold)}
+select option{
+  background:#111314;
+  color:var(--text);
+}
