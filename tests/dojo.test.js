@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { dailyQuotes, getDailyQuote } from "../reflections.js";
 import { validateBackup, preserveLegacyFocusSessions } from "../backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, toggleGoalCompletion, getGoalProgress } from "../goals.js";
-import { createFocusSession, summarizeFocusSessions } from "../focus.js";
+import { createFocusSession, normalizeFocusSessions, summarizeFocusSessions } from "../focus.js";
 import { buildTimeline, summarizePeriod } from "../timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate } from "../daily-mission.js";
 
