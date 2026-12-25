@@ -754,9 +754,9 @@ async function cloudSave(){
           cloudSave();
         }
       }catch(e){
-        if(S.user?.id===userId)status("Falha na sincronização: "+e.message);
+        if(S.user?.id===userId&&S.sb===client)status("Falha na sincronização: "+e.message);
       }
-    }).catch(error=>status("Fila de sincronização: "+error.message));
+    }).catch(error=>{if(S.user?.id===userId&&S.sb===client)status("Fila de sincronização: "+error.message);});
   },450);
 }
 
