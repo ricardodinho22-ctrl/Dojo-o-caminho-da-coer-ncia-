@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateBackup } from "./backup.js";
 import {
-  emptyPlusData, normalizePlusData, createRoutine, createWorkout,
+  emptyPlusData, normalizePlusData, commitPlusMutation, createRoutine, createWorkout,
   createPractice, createProject, toggleProjectTask, summarizePlus
 } from "./plus.js";
 
@@ -85,4 +85,20 @@ test("backup v5 validates Plus records and retains legacy backups without Plus d
     ...base,
     plusData: { ...base.plusData, practices: [{ id: "bad", kind: "meditation", minutes: 0, date: "2026-12-25" }] }
   }), /Duração/);
+});
+
+
+test("Plus mutations roll back when local persistence fails", () => {
+  const previous = emptyPlusData();
+  previous.routines.push({id:"existing",name:"Rotina existente",exercises:[{id:"e1",name:"Flexão",sets:2,target:8,unit:"reps"}]});
+  const state = { plusData: previous };
+  const next = {...previous, practices:[{id:"p1",kind:"meditation",minutes:5,date:"2026-12-25",note:""}]};
+  const saved = commitPlusMutation(state,next,()=>false);
+  assert.equal(saved,false);
+  assert.equal(state.plusData,previous);
+  assert.equal(state.plusData.practices.length,0);
+  assert.throws(()=>commitPlusMutation(state,next,()=>{throw new Error("storage failed");}),/storage failed/);
+  assert.equal(state.plusData,previous);
+  assert.equal(commitPlusMutation(state,next,()=>true),true);
+  assert.equal(state.plusData.practices.length,1);
 });
