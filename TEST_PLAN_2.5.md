@@ -24,8 +24,15 @@ Atualizado em 25/12/2026. Este documento substitui os números e referências de
 - [x] Cobertura de backup v5 e compatibilidade v1-v4.
 - [x] Cobertura de rotinas, séries, práticas, projetos e relatórios Plus.
 - [x] Cobertura de datas, missões, foco, hidratação e restauração atômica.
-- [ ] Acrescentar `plus.js` à verificação explícita `node --check` do workflow e confirmar novo CI verde.
-- [ ] Corrigir qualquer falha que apareça no novo CI antes de avançar.
+- [x] `plus.js` incluído na verificação explícita `node --check`; run #294 concluído com sucesso.
+- [x] Run #294 no head `1f3df528fca2b22800c0739a909981cd8915e927`: sintaxe aprovada; 45 testes aprovados, 0 falhas.
+
+### Regressão de sincronização Plus
+
+- [x] Normalização de perfil remoto preserva o objeto Plus local, sem depender de coluna remota.
+- [x] Aplicação do snapshot grava e mantém `snapshot.plusData`.
+- [x] Teste de regressão verifica a preservação do Plus na hidratação e na resolução de conflito.
+- [x] CI #294 executou 45 testes, 45 aprovados e 0 falhas.
 
 ## 2. Testes manuais em navegador, Android e desktop
 
