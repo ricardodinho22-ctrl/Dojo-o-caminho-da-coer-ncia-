@@ -8,7 +8,7 @@ Atualizado em 25/12/2026. Este documento substitui os números e referências de
 - Produção/base: `Versao-2.0`; não alterada.
 - Pull Request #3: aberta, draft, não mesclada.
 - Head verificado: `37213214bf3f43662f4a52a72d51c142a4105b60`.
-- GitHub Actions runs #304 (push) e #305 (pull_request): concluídos com sucesso; sintaxe aprovada e suíte `npm test` aprovada, 45/45 testes e 0 falhas.
+- GitHub Actions runs #323 (push) e #324 (pull_request): concluídos com sucesso; sintaxe aprovada e suíte `npm test` aprovada, 48/48 testes e 0 falhas.
 - Service worker da candidata: `dojo-cache-v2-12`.
 - Backup atual: formato v5; formatos v1-v4 continuam aceitos.
 - DOJO Plus: armazenamento local separado por usuário/aparelho; incluído no backup v5; ainda não sincronizado com Supabase.
