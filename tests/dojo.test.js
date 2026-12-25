@@ -486,3 +486,31 @@ test("cloud save ignores delayed conflict reads and errors after account or clie
   assert.ok(saver.includes('if(S.user?.id===userId&&S.sb===client)status("Falha na sincronização:'));
   assert.ok(saver.includes('if(S.user?.id===userId&&S.sb===client)status("Fila de sincronização:'));
 });
+
+
+test("backup accepts legacy mission closings and rejects impossible archive dates", () => {
+  const mission = {
+    id: "mission-legacy",
+    date: "2026-12-14",
+    title: "Estudar",
+    action: "Praticar por 20 minutos",
+    status: "planned",
+    checkIns: [],
+    obstacles: [],
+    adaptations: []
+  };
+  const base = {
+    formatVersion: 4,
+    habits: [{ id: "h0", name: "Hábito", custom: false }],
+    checks: {},
+    journal: [],
+    goals: [],
+    reviews: [],
+    dailyMissions: { "2026-12-14": mission }
+  };
+  assert.doesNotThrow(() => validateBackup(base));
+  assert.throws(() => validateBackup({
+    ...base,
+    dailyMissions: { "2026-02-31#mission-legacy": mission }
+  }), /Chave de missão inválida/);
+});
