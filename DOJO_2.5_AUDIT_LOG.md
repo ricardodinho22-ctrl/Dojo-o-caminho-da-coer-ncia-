@@ -391,3 +391,10 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - Workflow ampliado para executar `node --check plus.js` explicitamente.
 - GitHub Actions run #294, commit `1f3df528fca2b22800c0739a909981cd8915e927`: sintaxe aprovada, **45/45 testes aprovados, 0 falhas**.
 - Este bug foi corrigido antes de qualquer publicação. A candidata segue em draft e não mesclada. Ainda falta teste manual no aparelho com dados Plus reais, especialmente após login e resolução de conflito.
+
+
+### Consolidação documental e CI — 25/12/2026
+- Plano mestre, escopo, arquitetura Plus e especificação Plus foram reconciliados com a implementação real: Plus local-first no beta, sincronização futura condicionada à validação do Supabase, e recursos já implementados separados de ideias futuras.
+- Run #304 (push) e #305 (pull_request) no head verificado: sucesso, sintaxe aprovada e **45/45 testes aprovados, 0 falhas**.
+- `get_issues` de segurança retornou a checagem como `unavailable` por estado de hibernação reportado pelo endpoint. Não tratar como auditoria limpa.
+- A contagem de commits da candidata foi removida dos documentos operacionais para evitar informação obsoleta a cada atualização; a comparação atual está na PR #3.
