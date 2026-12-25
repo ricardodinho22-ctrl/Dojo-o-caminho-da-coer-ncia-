@@ -601,3 +601,13 @@ test("Plus UI mutations require transactional persistence before success", async
   assert.match(helper, /commitPlusMutation\(S,nextData,save\)/);
   assert.match(helper, /if\(!commitPlusMutation\(S,nextData,save\)\)\{render\(\);return false;\}/);
 });
+
+
+test("local save writes the pending marker before data and restores it on failure", async () => {
+  const app = await read("../app.js");
+  const save = app.slice(app.indexOf("function save()"), app.indexOf("function commitPlusData("));
+  assert.ok(save.indexOf('localStorage.setItem(syncKey,"1")') < save.indexOf("localStorage.setItem(dataKey(),JSON.stringify(getData()))"));
+  assert.match(save, /if\(previousPending===null\)localStorage\.removeItem\(syncKey\)/);
+  assert.match(save, /else localStorage\.setItem\(syncKey,previousPending\)/);
+  assert.match(save, /return false;/);
+});
