@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dailyQuotes, getDailyQuote } from "../reflections.js";
-import { validateBackup, preserveLegacyFocusSessions } from "../backup.js";
+import { validateBackup, normalizeCloudProfile, preserveLegacyFocusSessions } from "../backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, toggleGoalCompletion, getGoalProgress } from "../goals.js";
 import { createFocusSession, normalizeFocusSessions, summarizeFocusSessions } from "../focus.js";
 import { buildTimeline, summarizePeriod } from "../timeline.js";
@@ -513,4 +513,53 @@ test("backup accepts legacy mission closings and rejects impossible archive date
     ...base,
     dailyMissions: { "2026-02-31#mission-legacy": mission }
   }), /Chave de missão inválida/);
+});
+
+
+test("cloud profile normalization validates every field before returning a snapshot", () => {
+  const remote = {
+    habits: [{ id: "h1", name: "Estudar", custom: false }],
+    checks: { "2026-12-14": { h1: true } },
+    journal: [{ id: "j1", date: "2026-12-14", v: "Registro", o: "", l: "" }],
+    goals: [{
+      id: "g1", title: "Meta", next: "Agir", done: false,
+      steps: [{ id: "s1", title: "Etapa", done: false }]
+    }],
+    reviews: [{ id: "r1", date: "2026-12-14", a: "", b: "", c: "", d: "", e: "", f: "" }],
+    daily_missions: {},
+    focus_sessions: [{
+      id: "f1", date: "2026-12-14", durationMinutes: 25,
+      startedAt: "2026-12-14T12:00:00.000Z", completedAt: "2026-12-14T12:25:00.000Z"
+    }],
+    custom_quotes: ["Frase", ""],
+    reminders: { enabled: true, morning: "07:00", night: "21:00" }
+  };
+  const normalized = normalizeCloudProfile(remote);
+  assert.equal(normalized.habits[0].id, "h1");
+  assert.equal(normalized.goals[0].steps[0].title, "Etapa");
+  assert.equal(normalized.focusSessions[0].durationMinutes, 25);
+  assert.equal(normalized.focusSessionsPresent, true);
+  assert.throws(() => normalizeCloudProfile({
+    ...remote,
+    goals: [{ ...remote.goals[0], title: null }]
+  }), /título precisa ser texto/);
+  assert.throws(() => normalizeCloudProfile({
+    ...remote,
+    checks: { "2026-02-31": { h1: true } }
+  }), /Data de marcação inválida/);
+  assert.throws(() => normalizeCloudProfile({
+    ...remote,
+    reminders: { enabled: true, morning: "99:99", night: "21:00" }
+  }), /Horário do lembrete da manhã inválido/);
+});
+
+test("cloud hydration validates and persists a complete snapshot before applying live state", async () => {
+  const app = await read("../app.js");
+  assert.match(app, /function applyProfileSnapshot\(snapshot\)/);
+  assert.match(app, /localStorage\.setItem\(dataKey\(\),serialized\);\s*Object\.assign\(S,snapshot\);/);
+  const load = app.slice(app.indexOf("async function loadCloud()"), app.indexOf("function handleSignedOut()"));
+  assert.ok(load.indexOf("normalizeCloudProfile(data") < load.indexOf("S.cloudExists=true"));
+  assert.ok(load.indexOf("applyProfileSnapshot(remoteSnapshot)") < load.indexOf("S.cloudReady=true;\s*render()"));
+  const resolver = app.slice(app.indexOf("async function resolveSyncConflict(choice)"), app.indexOf(' $("keepLocalVersion")'));
+  assert.ok(resolver.indexOf("normalizeCloudProfile(remote") < resolver.indexOf("applyProfileSnapshot(remoteSnapshot)"));
 });
