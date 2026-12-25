@@ -2,7 +2,7 @@
 import { getDailyQuote } from "./reflections.js";
 import { validateBackup, preserveLegacyFocusSessions } from "./backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
-import { createFocusSession, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
+import { createFocusSession, normalizeFocusSessions, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
 import { toggleGoalCompletion } from "./goals.js";
 import { buildTimeline, summarizePeriod } from "./timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
@@ -187,11 +187,12 @@ function renderPersonalSettings(){
 function renderFocusSessions(){
   const host=$("focusSessionHistory");
   if(!host)return;
-  const summary=summarizeFocusSessions(S.focusSessions);
+  const validSessions=normalizeFocusSessions(S.focusSessions);
+  const summary=summarizeFocusSessions(validSessions);
   $("focusSessionSummary").textContent=summary.count
     ?summary.count+" sessão(ões) concluída(s) · "+summary.minutes+" minutos de foco"
     :"Nenhuma sessão concluída ainda.";
-  host.innerHTML=S.focusSessions.slice(-10).reverse().map(session=>`
+  host.innerHTML=validSessions.slice(-10).reverse().map(session=>`
     <div class="focus-session">
       <b>${session.durationMinutes} minutos</b>
       <small>${dateLabel(session.date)} · ${new Date(session.completedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small>
