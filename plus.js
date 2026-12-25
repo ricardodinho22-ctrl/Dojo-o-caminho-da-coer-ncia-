@@ -71,6 +71,27 @@ export function normalizePlusData(input) {
   return data;
 }
 
+
+// Apply a Plus mutation only when the local snapshot was persisted successfully.
+// A failed write must never leave the in-memory state looking saved.
+export function commitPlusMutation(state, nextData, persist) {
+  if (!record(state) || typeof persist !== "function") {
+    throw new TypeError("Operação de persistência Plus inválida.");
+  }
+  const previous = state.plusData;
+  state.plusData = normalizePlusData(nextData);
+  try {
+    if (persist() !== true) {
+      state.plusData = previous;
+      return false;
+    }
+    return true;
+  } catch (error) {
+    state.plusData = previous;
+    throw error;
+  }
+}
+
 export function createRoutine({ name, exercises = [], now = new Date().toISOString() }) {
   const title = text(name,"Nome da rotina",80);
   if (!Array.isArray(exercises) || exercises.length > 50 || !exercises.length) throw new TypeError("Adicione ao menos um exercício.");
