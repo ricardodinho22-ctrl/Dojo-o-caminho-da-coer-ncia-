@@ -398,3 +398,13 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - Run #304 (push) e #305 (pull_request) no head verificado: sucesso, sintaxe aprovada e **45/45 testes aprovados, 0 falhas**.
 - `get_issues` de segurança retornou a checagem como `unavailable` por estado de hibernação reportado pelo endpoint. Não tratar como auditoria limpa.
 - A contagem de commits da candidata foi removida dos documentos operacionais para evitar informação obsoleta a cada atualização; a comparação atual está na PR #3.
+
+
+### Persistência Plus e falhas de armazenamento — 25/12/2026
+- Identificado que handlers do Plus podiam alterar o estado e mostrar confirmação mesmo se `save()` falhasse por quota/indisponibilidade do armazenamento local.
+- Criado `commitPlusMutation()`: valida o novo snapshot, persiste e só mantém a mutação se `save()` retornar sucesso; em falha ou exceção, restaura o estado Plus anterior.
+- Rotinas, treinos, práticas, projetos, etapas, pausa/retomada e exclusões agora passam por `commitPlusData()`. Formulários só são limpos após gravação local bem-sucedida.
+- `save()` agora grava o marcador pendente antes do snapshot e tenta restaurar o marcador anterior se a gravação falhar, evitando estado parcial de sincronização.
+- Testes adicionais cobrem rollback de mutações Plus, handlers da UI e ordem/rollback do marcador de sincronização.
+- GitHub Actions runs #323 (push) e #324 (pull_request) concluíram com sucesso no head `669308168e3ecc781cff3a2d463afaaf5ab4e503`: sintaxe aprovada, **48/48 testes aprovados, 0 falhas**.
+- Nenhum deploy, merge ou alteração no Supabase foi realizado.
