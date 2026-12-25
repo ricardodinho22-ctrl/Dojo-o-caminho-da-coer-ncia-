@@ -1,6 +1,6 @@
 
 import { getDailyQuote } from "./reflections.js";
-import { validateBackup, preserveLegacyFocusSessions } from "./backup.js";
+import { validateBackup, normalizeCloudProfile, preserveLegacyFocusSessions } from "./backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
 import { createFocusSession, normalizeFocusSessions, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
 import { toggleGoalCompletion } from "./goals.js";
@@ -770,18 +770,19 @@ async function resolveSyncConflict(choice){
       const remote=await fetchLatestProfile(client,userId);
       if(!isCurrentSession())return;
       if(!remote)throw new Error("O perfil remoto não foi encontrado.");
+      const remoteSnapshot=normalizeCloudProfile(remote,defaults.map((name,i)=>({id:"h"+i,name,custom:false})));
       S.cloudRevision=remote.revision||1;
       S.cloudExists=true;
-      S.habits=Array.isArray(remote.habits)?remote.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
-      S.checks=remote.checks||{};
-      S.journal=remote.journal||[];
-      S.goals=Array.isArray(remote.goals)?remote.goals.map(normalizeGoal):[];
-      S.reviews=Array.isArray(remote.reviews)?remote.reviews:[];
-      S.focusSessions=Array.isArray(remote.focus_sessions)?remote.focus_sessions:[];
-      S.focusSessionsPresent=true;
-      S.dailyMissions=remote.daily_missions&&typeof remote.daily_missions==="object"&&!Array.isArray(remote.daily_missions)?remote.daily_missions:{};
-      S.customQuotes=Array.isArray(remote.custom_quotes)?remote.custom_quotes:["",""];
-      S.reminders={enabled:false,morning:"07:00",night:"21:00",...(remote.reminders||{})};
+      S.habits=remoteSnapshot.habits;
+      S.checks=remoteSnapshot.checks;
+      S.journal=remoteSnapshot.journal;
+      S.goals=remoteSnapshot.goals;
+      S.reviews=remoteSnapshot.reviews;
+      S.focusSessions=remoteSnapshot.focusSessions;
+      S.focusSessionsPresent=remoteSnapshot.focusSessionsPresent;
+      S.dailyMissions=remoteSnapshot.dailyMissions;
+      S.customQuotes=remoteSnapshot.customQuotes;
+      S.reminders=remoteSnapshot.reminders;
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
       if(pendingSyncKey())localStorage.removeItem(pendingSyncKey());
       hideSyncConflict();
@@ -832,6 +833,8 @@ async function loadCloud(){
     const data=await fetchLatestProfile(client,userId);
     if(!S.user||S.user.id!==userId||S.sb!==client)return;
     if(data){
+      // Validate the complete remote row before changing any live state.
+      const remoteSnapshot=normalizeCloudProfile(data,defaults.map((name,i)=>({id:"h"+i,name,custom:false})));
       S.cloudExists=true;
       S.cloudRevision=data.revision||1;
       const hasNewLocalEditsDuringHydration=
@@ -844,7 +847,7 @@ async function loadCloud(){
           S.focusSessions=preserveLegacyFocusSessions(
             S.focusSessions,
             false,
-            data.focus_sessions
+            remoteSnapshot.focusSessions
           );
           S.focusSessionsPresent=true;
           localStorage.setItem(dataKey(),JSON.stringify(getData()));
@@ -860,7 +863,7 @@ async function loadCloud(){
           S.focusSessions=preserveLegacyFocusSessions(
             S.focusSessions,
             S.focusSessionsPresent,
-            data.focus_sessions
+            remoteSnapshot.focusSessions
           );
           S.focusSessionsPresent=true;
           localStorage.setItem(dataKey(),JSON.stringify(getData()));
@@ -870,16 +873,16 @@ async function loadCloud(){
         cloudSave();
         return;
       }
-      S.habits=Array.isArray(data.habits)?data.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
-      S.checks=data.checks||{};
-      S.journal=Array.isArray(data.journal)?data.journal:[];
-      S.goals=Array.isArray(data.goals)?data.goals.map(normalizeGoal):[];
-      S.reviews=Array.isArray(data.reviews)?data.reviews:[];
-      S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[];
-      S.focusSessionsPresent=true;
-      S.dailyMissions=data.daily_missions&&typeof data.daily_missions==="object"&&!Array.isArray(data.daily_missions)?data.daily_missions:{};
-      S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
-      S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
+      S.habits=remoteSnapshot.habits;
+      S.checks=remoteSnapshot.checks;
+      S.journal=remoteSnapshot.journal;
+      S.goals=remoteSnapshot.goals;
+      S.reviews=remoteSnapshot.reviews;
+      S.focusSessions=remoteSnapshot.focusSessions;
+      S.focusSessionsPresent=remoteSnapshot.focusSessionsPresent;
+      S.dailyMissions=remoteSnapshot.dailyMissions;
+      S.customQuotes=remoteSnapshot.customQuotes;
+      S.reminders=remoteSnapshot.reminders;
       localStorage.setItem(dataKey(),JSON.stringify(getData()));
       if(syncKeyAtStart)localStorage.removeItem(syncKeyAtStart);
       S.cloudReady=true;
