@@ -73,9 +73,19 @@ Abra `http://localhost:8000`.
 - Testes em CI não substituem testes manuais no Android, desktop, leitor de tela, offline, login real e conflito multi-dispositivo.
 - `privacy.html` e `terms.html` ainda precisam de revisão legal, responsável e canal de suporte/privacidade confirmados.
 
-## DOJO Plus
+## DOJO Plus — beta gratuito
 
-A versão 2.5 prepara a evolução arquitetural, mas não ativa cobrança, assinatura, compra vitalícia, paywall ou bloqueio de recursos. Recursos futuros considerados: calistenia, meditação/mantras, planejamento avançado e relatórios aprofundados.
+O espaço DOJO Plus já possui uma primeira implementação funcional na branch candidata:
+- Rotinas de calistenia configuráveis, séries/repetições ou duração, marcação de séries e histórico de treinos.
+- Registro de meditação silenciosa, respiração consciente e mantras/frases pessoais. O beta oferece registro e orientação textual; não inclui catálogo de áudio.
+- Projetos/jornadas com intenção, prazo opcional, etapas, conclusão e pausa/retomada.
+- Relatórios pessoais de 7, 30 e 90 dias, sem ranking ou julgamento.
+- Dados Plus incluídos no backup JSON v5 e validados antes da restauração.
+- Armazenamento local separado por conta no aparelho.
+
+**Limitação temporária importante:** os dados Plus ainda não sincronizam com a nuvem. A migration aditiva `supabase/migrations/20261225090000_dojo_plus_data.sql` foi preparada, mas não foi aplicada porque o acesso administrativo ao Supabase precisa ser restabelecido e o schema/RLS reconfirmados. Até essa validação, o aplicativo informa que os registros Plus ficam no aparelho. Exporte backups para transferi-los.
+
+Durante lançamento e beta, todos os módulos Plus implementados ficam gratuitos e desbloqueados. Não existe billing, assinatura, compra vitalícia, paywall, entitlement ou bloqueio. Áudios só poderão ser adicionados quando forem originais ou devidamente licenciados.
 
 ## Testes
 
@@ -85,7 +95,7 @@ A versão 2.5 prepara a evolução arquitetural, mas não ativa cobrança, assin
 
 ## Estado atual
 
-A branch candidata contém melhorias de segurança do cache, dependência Supabase fixada, validação robusta de backup, metas estruturadas, Pomodoro configurável, histórico de foco e linha do tempo/relatórios individuais. A última execução confirmada do GitHub Actions na branch candidata (run #180, commit `ea2b3ebb51be3fe1218e7d95dd72e523cb24b82a`) passou com 32 testes, 0 falhas, além da verificação de sintaxe. A migration aditiva de sessões de foco foi aplicada e conferida no Supabase.
+A branch candidata contém melhorias de segurança do cache, dependência Supabase fixada, validação robusta de backup v5, metas estruturadas, Pomodoro configurável, histórico de foco, linha do tempo e a primeira implementação local dos módulos DOJO Plus. A última execução confirmada do GitHub Actions na branch candidata (run #180, commit `ea2b3ebb51be3fe1218e7d95dd72e523cb24b82a`) passou com 32 testes, 0 falhas, além da verificação de sintaxe. A migration aditiva de sessões de foco foi aplicada e conferida no Supabase.
 
 **A versão candidata ainda não está pronta para publicação.** A branch `dojo-2.5-release-candidate` foi criada sobre a referência estável para continuar a auditoria sem alterar a produção. A branch candidata está 35 commits à frente e zero atrás de `Versao-2.0`; a branch antiga `dojo-2.5-dev` foi preservada separadamente. A conexão administrativa do Supabase falhou nesta auditoria; schema, migrations e RLS precisam ser reconfirmados antes de novas alterações de banco. Faltam validação funcional em navegador/aparelhos reais, teste de persistência e conflito após a nova coluna, confirmação do domínio CORS e republicação controlada da Edge Function, além das próximas frentes do pacote expandido.
 
