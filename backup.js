@@ -1,5 +1,6 @@
 import { createFocusSession } from "./focus.js";
 import { normalizeGoal } from "./goals.js";
+import { normalizePlusData } from "./plus.js";
 
 // Validação e normalização de backups do DOJO.
 // Este módulo não grava dados: valida tudo antes de a interface pedir confirmação.
@@ -103,7 +104,7 @@ export function commitBackupSnapshot({ storage, dataKey, pendingKey, snapshot, s
 export function validateBackup(input) {
   requireCondition(isRecord(input), "O arquivo não contém um objeto JSON válido.");
   requireCondition(
-    [undefined, 1, 2, 3, 4].includes(input.formatVersion),
+    [undefined, 1, 2, 3, 4, 5].includes(input.formatVersion),
     "Versão de backup não reconhecida."
   );
 
@@ -198,6 +199,8 @@ export function validateBackup(input) {
     requireString(quote, `Frase pessoal ${index + 1}`, 180);
   }
 
+  const plusData = normalizePlusData(input.plusData);
+
   const reminders = input.reminders === undefined
     ? { enabled: false, morning: "07:00", night: "21:00" }
     : input.reminders;
@@ -212,7 +215,8 @@ export function validateBackup(input) {
     dailyMissions,
     focusSessions: normalizedFocusSessions,
     customQuotes: [customQuotes[0] || "", customQuotes[1] || ""],
-    reminders
+    reminders,
+    plusData
   };
 }
 
