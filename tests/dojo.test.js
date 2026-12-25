@@ -443,9 +443,9 @@ test("timeline and period summaries reject impossible calendar dates", () => {
 test("sync conflict resolution aborts when the account or client changes during async work", async () => {
   const app = await read("../app.js");
   const start = app.indexOf("async function resolveSyncConflict(choice){");
-  const end = app.indexOf('\\n\\n$("keepLocalVersion")', start);
+  const end = app.indexOf('\n\n$("keepLocalVersion")', start);
   assert.ok(start >= 0 && end > start, "conflict resolver should remain isolated");
   const resolver = app.slice(start, end);
-  assert.match(resolver, /S\\.user\\.id===userId&&S\\.sb===client&&S\\.cloudConflict/);
-  assert.equal((resolver.match(/if\\(!isCurrentSession\\(\\)\\)return/g) || []).length, 4);
+  assert.match(resolver, /S\.user\.id===userId&&S\.sb===client&&S\.cloudConflict/);
+  assert.equal((resolver.match(/if\(!isCurrentSession\(\)\)return/g) || []).length, 4);
 });
