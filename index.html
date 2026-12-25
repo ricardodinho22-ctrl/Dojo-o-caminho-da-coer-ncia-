@@ -82,6 +82,8 @@
     </div>
   </div>
 
+<div class="panel"><small class="gold">DOJO PLUS · BETA GRATUITO</small><h2>Corpo, mente e direção</h2><p class="muted tiny">Treinos, práticas de atenção, projetos e relatórios pessoais. Disponíveis gratuitamente durante lançamento e testes.</p><button type="button" class="secondary" data-go="plus">Explorar DOJO Plus →</button></div>
+
   <div class="panel">
     <small class="gold">LEMBRETE</small>
     <p>Não procure uma semana perfeita. Procure uma semana melhor do que a anterior.</p>
@@ -290,6 +292,56 @@
   <div id="timelineList" class="timeline-list"></div>
 </section>
 
+<section id="plus" class="view">
+  <small class="eyebrow">DOJO PLUS · BETA GRATUITO</small>
+  <h1>Corpo, mente e <i>direção</i></h1>
+  <p class="muted">Recursos experimentais gratuitos durante lançamento e testes. Faça no seu ritmo: adaptação e descanso também são coerência.</p>
+  <div class="panel plus-notice"><b>Seus dados Plus ficam salvos neste aparelho nesta etapa beta.</b><p class="tiny muted">A sincronização em nuvem será ativada depois da migration e da validação de segurança no Supabase. Inclua os dados Plus no backup para transferi-los.</p></div>
+  <div class="panel stack">
+    <small class="gold">CORPO · CALISTENIA</small>
+    <h2>Montar uma rotina</h2>
+    <form id="plusRoutineForm" class="stack">
+      <label>Nome da rotina<input name="name" maxlength="80" required placeholder="Ex.: Treino A — corpo inteiro"></label>
+      <label>Exercícios (um por linha: nome | séries | repetições ou segundos | reps/seconds)
+        <textarea name="exercises" rows="4" maxlength="4000" required placeholder="Flexão | 3 | 10 | reps&#10;Agachamento | 3 | 15 | reps&#10;Prancha | 3 | 30 | seconds"></textarea>
+      </label>
+      <button class="primary" type="submit">Salvar rotina</button>
+    </form>
+    <div id="plusRoutineList"></div>
+    <div id="plusWorkoutLog"></div>
+  </div>
+  <div class="panel stack">
+    <small class="gold">MENTE · ATENÇÃO E RESPIRAÇÃO</small>
+    <h2>Registrar uma prática</h2>
+    <p class="tiny muted">Respire de forma confortável, sem forçar ou prender o ar. Interrompa se sentir desconforto.</p>
+    <form id="plusPracticeForm" class="stack">
+      <label>Tipo<select name="kind"><option value="meditation">Meditação silenciosa</option><option value="breathing">Respiração consciente</option><option value="mantra">Mantra ou frase pessoal</option></select></label>
+      <label>Duração em minutos<input name="minutes" type="number" min="1" max="180" value="5" required></label>
+      <label>Frase ou observação (opcional)<textarea name="note" rows="2" maxlength="500" placeholder="O que deseja cultivar nesta prática?"></textarea></label>
+      <button class="primary" type="submit">Registrar prática</button>
+    </form>
+    <div id="plusPracticeHistory"></div>
+  </div>
+  <div class="panel stack">
+    <small class="gold">DIREÇÃO · PROJETOS E JORNADAS</small>
+    <h2>Transformar intenção em etapas</h2>
+    <form id="plusProjectForm" class="stack">
+      <label>Nome do projeto<input name="title" maxlength="100" required placeholder="Ex.: Aprender um repertório"></label>
+      <label>Por que isso importa?<textarea name="intent" rows="2" maxlength="500" placeholder="Intenção pessoal (opcional)"></textarea></label>
+      <label>Prazo (opcional)<input name="dueDate" type="date"></label>
+      <label>Etapas (uma por linha)<textarea name="tasks" rows="3" maxlength="4000" placeholder="Escolher as músicas&#10;Organizar o estudo&#10;Praticar a primeira música"></textarea></label>
+      <button class="primary" type="submit">Criar projeto</button>
+    </form>
+    <div id="plusProjectList"></div>
+  </div>
+  <div class="panel">
+    <small class="gold">EVOLUÇÃO · RELATÓRIOS PESSOAIS</small>
+    <h2>Observar sem se julgar</h2>
+    <div class="buttons"><button type="button" class="secondary" data-plus-period="7">7 dias</button><button type="button" class="secondary" data-plus-period="30">30 dias</button><button type="button" class="secondary" data-plus-period="90">90 dias</button></div>
+    <div id="plusReport" aria-live="polite"></div>
+  </div>
+</section>
+
 <section id="account" class="view">
   <small class="eyebrow">SINCRONIZAÇÃO E PRIVACIDADE</small>
   <h1>Minha conta</h1>
@@ -412,6 +464,7 @@
   <button class="nav" data-go="goals" aria-label="Metas">
     <b>◎</b><small>Metas</small>
   </button>
+  <button class="nav" data-go="plus" aria-label="DOJO Plus"><b>✦</b><small>Plus</small></button>
   <button class="nav" data-go="timeline" aria-label="Evolução">
     <b>↗</b><small>Evolução</small>
   </button>
