@@ -413,10 +413,26 @@ function renderPlus(){
       commitPlusData({...S.plusData,workouts},"Treino registrado. Respeite seu ritmo.");
     }catch(error){toast(error.message);}
   });
-  document.querySelectorAll("[data-plus-delete-routine]").forEach(button=>button.onclick=()=>{if(!confirm("Excluir esta rotina? O histórico de treinos será preservado."))return;S.plusData.routines=S.plusData.routines.filter(item=>item.id!==button.dataset.plusDeleteRoutine);save();render();});
-  document.querySelectorAll("[data-plus-task]").forEach(input=>input.onchange=()=>{const project=S.plusData.projects.find(item=>item.id===input.dataset.plusProject);if(!project)return;try{S.plusData.projects=S.plusData.projects.map(item=>item.id===project.id?toggleProjectTask(project,input.dataset.plusTask):item);save();render();}catch(error){toast(error.message);}});
-  document.querySelectorAll("[data-plus-pause]").forEach(button=>button.onclick=()=>{const project=S.plusData.projects.find(item=>item.id===button.dataset.plusPause);if(!project)return;project.paused=!project.paused;save();render();});
-  document.querySelectorAll("[data-plus-delete-project]").forEach(button=>button.onclick=()=>{if(!confirm("Excluir este projeto e suas etapas?"))return;S.plusData.projects=S.plusData.projects.filter(item=>item.id!==button.dataset.plusDeleteProject);save();render();});
+  document.querySelectorAll("[data-plus-delete-routine]").forEach(button=>button.onclick=()=>{
+    if(!confirm("Excluir esta rotina? O histórico de treinos será preservado."))return;
+    commitPlusData({...S.plusData,routines:S.plusData.routines.filter(item=>item.id!==button.dataset.plusDeleteRoutine)});
+  });
+  document.querySelectorAll("[data-plus-task]").forEach(input=>input.onchange=()=>{
+    const project=S.plusData.projects.find(item=>item.id===input.dataset.plusProject);if(!project)return;
+    try{
+      const projects=S.plusData.projects.map(item=>item.id===project.id?toggleProjectTask(project,input.dataset.plusTask):item);
+      commitPlusData({...S.plusData,projects});
+    }catch(error){toast(error.message);render();}
+  });
+  document.querySelectorAll("[data-plus-pause]").forEach(button=>button.onclick=()=>{
+    const project=S.plusData.projects.find(item=>item.id===button.dataset.plusPause);if(!project)return;
+    const projects=S.plusData.projects.map(item=>item.id===project.id?{...item,paused:!item.paused}:item);
+    commitPlusData({...S.plusData,projects});
+  });
+  document.querySelectorAll("[data-plus-delete-project]").forEach(button=>button.onclick=()=>{
+    if(!confirm("Excluir este projeto e suas etapas?"))return;
+    commitPlusData({...S.plusData,projects:S.plusData.projects.filter(item=>item.id!==button.dataset.plusDeleteProject)});
+  });
 }
 function renderPlusReport(days){
   const report=summarizePlus(S.plusData,days,today());
