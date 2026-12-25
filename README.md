@@ -33,7 +33,7 @@ Aplicativo web instalável (PWA) para registrar compromissos, refletir sobre esc
 
 Hospede os arquivos em HTTPS (GitHub Pages, Netlify ou Vercel). No Android, abra a URL no Chrome e escolha **Instalar app** ou **Adicionar à tela inicial**. O projeto é um PWA, não um APK nativo nem um app publicado na Play Store.
 
-**Atenção:** a branch `dojo-2.5-dev` é ambiente de desenvolvimento. Não configure o GitHub Pages de produção para publicar esta branch antes da conclusão do beta e da revisão final.
+**Atenção:** a branch `dojo-2.5-release-candidate` é ambiente de desenvolvimento. Não configure o GitHub Pages de produção para publicar esta branch antes da conclusão do beta e da revisão final.
 
 ## Configurar o Supabase
 
@@ -80,11 +80,11 @@ A versão 2.5 prepara a evolução arquitetural, mas não ativa cobrança, assin
 ## Testes
 
 - `npm test` executa os testes automatizados do projeto.
-- GitHub Actions valida sintaxe JavaScript e executa a suíte na branch `dojo-2.5-dev`.
+- GitHub Actions valida sintaxe JavaScript e executa a suíte na branch `dojo-2.5-release-candidate`.
 - Consulte `DOJO_2.5_SCOPE.md`, `DOJO_2.5_AUDIT_LOG.md` e `TEST_PLAN_2.5.md` para escopo, decisões, riscos e roteiro de validação. `DOJO_PLUS_ARCHITECTURE.md` registra a preparação comercial futura sem ativação, e `I18N_ROADMAP.md` registra o plano de internacionalização ainda pendente.
 
 ## Estado atual
 
-A branch de desenvolvimento contém melhorias de segurança do cache, dependência Supabase fixada, validação robusta de backup, metas estruturadas, Pomodoro configurável, histórico de foco e linha do tempo/relatórios individuais. A última execução de CI confirmada passou com 22 testes antes das correções de integridade mais recentes. A suíte agora declara 27 testes; a execução posterior ainda precisa ser confirmada. A migration aditiva de sessões de foco foi aplicada e conferida no Supabase.
+A branch candidata contém melhorias de segurança do cache, dependência Supabase fixada, validação robusta de backup, metas estruturadas, Pomodoro configurável, histórico de foco e linha do tempo/relatórios individuais. A última execução confirmada do GitHub Actions no commit 13cb57ba586f0d3da8d423550a4fc49ea7678a06 passou com 28 testes, 0 falhas. A execução é de 14/12/2026; toda alteração posterior deverá gerar nova validação. A migration aditiva de sessões de foco foi aplicada e conferida no Supabase.
 
-**Ainda não é uma versão pronta para publicação.** Faltam validação funcional em navegador/aparelhos reais, teste de persistência e conflito após a nova coluna, confirmação do domínio CORS e republicação controlada da Edge Function, além das próximas frentes do pacote expandido.
+**A versão candidata ainda não está pronta para publicação.** A branch `dojo-2.5-release-candidate` foi criada sobre a referência estável para continuar a auditoria sem alterar a produção. A branch antiga `dojo-2.5-dev` está seis commits atrás e foi preservada. A conexão administrativa do Supabase falhou nesta auditoria; schema, migrations e RLS precisam ser reconfirmados antes de novas alterações de banco. Faltam validação funcional em navegador/aparelhos reais, teste de persistência e conflito após a nova coluna, confirmação do domínio CORS e republicação controlada da Edge Function, além das próximas frentes do pacote expandido.
