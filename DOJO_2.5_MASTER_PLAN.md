@@ -90,7 +90,7 @@ Consolidar uma atualização gratuita, integrada e validada, preservando os dado
 - [ ] Confirmar onboarding, instruções de instalação e suporte.
 
 ### Fase 4 — Validação automatizada
-- [x] CI #299 e #300: sintaxe aprovada e 45/45 testes.
+- [x] CI #323 e #324: sintaxe aprovada e 48/48 testes.
 - [ ] Manter CI verde após cada alteração subsequente.
 - [ ] Acrescentar testes de integração de sincronização/concorrência quando ambiente de teste estiver disponível.
 
