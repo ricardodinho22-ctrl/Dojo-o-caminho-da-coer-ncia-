@@ -229,7 +229,7 @@ export function validateBackup(input) {
  * Converts a cloud profile row into a fully validated local snapshot.
  * No caller should mutate live state until this function has completed.
  */
-export function normalizeCloudProfile(profile, defaultHabits = []) {
+export function normalizeCloudProfile(profile, defaultHabits = [], localPlusData) {
   requireCondition(isRecord(profile), "Perfil remoto inválido.");
   const habits = profile.habits === undefined || profile.habits === null
     ? defaultHabits
@@ -244,7 +244,8 @@ export function normalizeCloudProfile(profile, defaultHabits = []) {
     dailyMissions: profile.daily_missions ?? {},
     focusSessions: profile.focus_sessions ?? [],
     customQuotes: profile.custom_quotes ?? ["", ""],
-    reminders: profile.reminders ?? { enabled: false, morning: "07:00", night: "21:00" }
+    reminders: profile.reminders ?? { enabled: false, morning: "07:00", night: "21:00" },
+    plusData: localPlusData
   });
   return {
     habits: snapshot.habits,
@@ -256,7 +257,8 @@ export function normalizeCloudProfile(profile, defaultHabits = []) {
     focusSessions: snapshot.focusSessions,
     focusSessionsPresent: true,
     customQuotes: snapshot.customQuotes,
-    reminders: snapshot.reminders
+    reminders: snapshot.reminders,
+    plusData: snapshot.plusData
   };
 }
 
