@@ -587,3 +587,17 @@ test("Plus workspace is wired to the UI, local snapshot and versioned backup", a
   assert.match(migration,/add column if not exists plus_data jsonb/i);
   assert.match(migration,/version, description\)\s*values \(7/i);
 });
+
+
+test("Plus UI mutations require transactional persistence before success", async () => {
+  const app = await read("../app.js");
+  const renderer = app.slice(app.indexOf("function renderPlus()"), app.indexOf("function renderPlusReport(days)"));
+  assert.equal((renderer.match(/commitPlusData\(/g) || []).length, 5);
+  assert.doesNotMatch(renderer, /S\.plusData\.(?:routines|workouts|projects)\s*=/);
+  const forms = app.slice(app.indexOf('$("plusRoutineForm")'), app.indexOf('document.querySelectorAll("[data-plus-period]")'));
+  assert.equal((forms.match(/commitPlusData\(/g) || []).length, 3);
+  assert.doesNotMatch(forms, /S\.plusData\.(?:routines|practices|projects)\.push/);
+  const helper = app.slice(app.indexOf("function commitPlusData("), app.indexOf("function renderPlus()"));
+  assert.match(helper, /commitPlusMutation\(S,nextData,save\)/);
+  assert.match(helper, /if\(!commitPlusMutation\(S,nextData,save\)\)\{render\(\);return false;\}/);
+});
