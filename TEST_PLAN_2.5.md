@@ -13,7 +13,7 @@ Este roteiro separa CI automatizado, verificações no Supabase e testes manuais
 
 - [x] Sintaxe JavaScript verificada no GitHub Actions.
 - [x] Testes de reflexões, IDs estáticos, cache PWA, RLS, missões, backup, segurança, metas, foco e linha do tempo.
-- [x] Última suíte de código confirmada: 33 testes aprovados, 0 falhas, no commit `f6f8921f46aa21a8ee0f3e2f66c46ec1febbcdc5` (GitHub Actions run #190, 25/12/2026).
+- [x] Última suíte de código confirmada: **38 testes aprovados, 0 falhas**, no commit `26e37e05d3775c3be9c294aa75f9c93ef81e3042` (GitHub Actions run #224, 25/12/2026). Esta medição substitui os números históricos registrados nas seções posteriores.
 - [ ] Adicionar testes de navegador automatizados para fluxos integrados quando a infraestrutura de browser test estiver definida.
 - [x] Compatibilidade de missão legada sem `closing` e rejeição de datas impossíveis em chaves arquivadas (teste 33).
 
@@ -175,5 +175,5 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 - Após a confirmação, grava primeiro o snapshot validado no armazenamento local e registra a sincronização pendente; somente então aplica o snapshot ao estado em memória.
 - Se a gravação falhar, o estado em memória permanece intacto e o marcador de sincronização anterior é restaurado.
 - Foram adicionados três testes de regressão em `backup-atomic.test.js`: gravação antes da aplicação, falha de persistência sem mutação do estado e restauração do marcador pendente.
-- O CI do novo commit está em execução; atualizar o número final de testes e o resultado somente após o workflow terminar.
+- GitHub Actions run #224 concluído: sintaxe aprovada, **38/38 testes aprovados e 0 falhas**.
 - Testes manuais de restauração com dados reais e armazenamento cheio continuam pendentes no roteiro beta.
