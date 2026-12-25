@@ -303,3 +303,10 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - GitHub Actions run #175 (commit `4837285c681ee7eac0dfa2c11141cda2460ad855`) concluiu com sucesso: **32 testes aprovados, 0 falhas**; verificação de sintaxe aprovada.
 - A execução #173/174 falhou durante a construção de uma asserção de teste; a falha foi corrigida e a execução #175 passou. Não ocultar o histórico de falha intermediária.
 - A branch de produção e o Supabase não foram modificados.
+
+
+### Preparação de atualização PWA — 25/12/2026
+- Como os arquivos estáticos são servidos por cache-first, a branch candidata teve o cache do service worker elevado de `dojo-cache-v2-10` para `dojo-cache-v2-11`, garantindo instalação de um shell candidato novo no beta.
+- O service worker mantém navegação network-first, cache estático em allowlist e não armazena respostas de APIs/autenticação/outros domínios.
+- GitHub Actions run #180, commit `ea2b3ebb51be3fe1218e7d95dd72e523cb24b82a`: sintaxe aprovada e 32 testes aprovados, 0 falhas.
+- A comparação atual da branch candidata com `Versao-2.0` é 35 commits à frente e 0 atrás. Produção permanece intacta.
