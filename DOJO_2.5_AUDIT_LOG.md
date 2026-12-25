@@ -329,3 +329,10 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - Acrescentados testes para campos remotos inválidos (metas, datas de marcação e lembretes) e para a ordem validar → persistir → aplicar.
 - Commit de código/testes: `5d4b1da4761c756a553e6ddce5df09953aacb79f`. GitHub Actions run #205 foi localizado, mas estava `queued` na última consulta. **Não declarar a nova suíte aprovada até o run terminar.**
 - A alteração está somente na branch candidata; nenhuma alteração no Supabase ou em `Versao-2.0`.
+
+
+### Resultado CI — hidratação atômica — 25/12/2026
+- Após duas execuções em que o código de produção passou na sintaxe e 34/35 testes passaram, foi corrigida a asserção de ordenação do teste (não era falha na lógica de hidratação).
+- GitHub Actions run #215, commit `352b7ebf95131fdf4e1e26644869d78aac1722e9`: **sintaxe aprovada; 35 testes aprovados; 0 falhas**.
+- O novo teste verifica a normalização completa do perfil remoto, rejeição de campos inválidos e a ordem de validação, persistência local e aplicação em memória.
+- O CI confirma testes automatizados, não substitui o teste manual de contas, aparelhos, conflito, armazenamento e restauração.
