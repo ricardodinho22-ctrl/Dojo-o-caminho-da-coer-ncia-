@@ -8,14 +8,14 @@ Atualizado em 25/12/2026. Este documento substitui os números e referências de
 - Produção/base: `Versao-2.0`; não alterada.
 - Pull Request #3: aberta, draft, não mesclada.
 - Head verificado: `37213214bf3f43662f4a52a72d51c142a4105b60`.
-- GitHub Actions run #283 (pull_request): concluído com sucesso; sintaxe aprovada e suíte `npm test` aprovada. O registro de auditoria da rodada informa 45/45 testes, 0 falhas.
+- GitHub Actions runs #304 (push) e #305 (pull_request): concluídos com sucesso; sintaxe aprovada e suíte `npm test` aprovada, 45/45 testes e 0 falhas.
 - Service worker da candidata: `dojo-cache-v2-12`.
 - Backup atual: formato v5; formatos v1-v4 continuam aceitos.
 - DOJO Plus: armazenamento local separado por usuário/aparelho; incluído no backup v5; ainda não sincronizado com Supabase.
 - Migration Plus versão 7: preparada, não aplicada.
 - Supabase: projeto `rhqfrsaiooddrudhbhum` em estado `ACTIVE_HEALTHY`; Edge Function `delete-account` ativa na versão 4, `verify_jwt=true`.
 - Acesso SQL administrativo e listagem de migrations falharam com PostgreSQL `28P01 password authentication failed`. Schema, RLS e histórico de migrations não foram reconfirmados nesta rodada. Nenhuma alteração no banco foi feita.
-- Security Advisor não retornou dados porque a solicitação informou que o projeto interno estava hibernado; isso não é aprovação nem evidência de vulnerabilidade.
+- Security Advisor/Get Issues não retornou dados: a checagem foi marcada como unavailable por estado de hibernação reportado pelo endpoint; isso não é aprovação nem evidência de vulnerabilidade.
 - Testes de autenticação, troca de conta e isolamento de perfil foram realizados anteriormente e o usuário confirmou que funcionaram. Não repetir a bateria completa sem necessidade; repetir testes direcionados se mudanças futuras afetarem autenticação, sessão ou sincronização.
 
 ## 1. Testes automatizados
