@@ -293,3 +293,13 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - O resolvedor isolado passou por `node --check` e duas verificações Node.js (guard de identidade e quantidade de verificações pós-await).
 - A execução integral dos 30 testes no GitHub Actions continua pendente; o último CI confirmado segue sendo 28/28 no commit-base `13cb57b`.
 - Nenhuma mudança no banco, Edge Function ou branch de produção.
+
+
+### Sanitização do histórico de foco e proteção de cloudSave — 25/12/2026
+- A inspeção de `renderFocusSessions()` identificou que a duração de foco era interpolada em HTML diretamente a partir do snapshot. `normalizeFocusSessions()` agora valida data real, duração permitida e timestamps antes da renderização.
+- `summarizeFocusSessions()`, `buildTimeline()` e `summarizePeriod()` passaram a desconsiderar registros de foco inválidos, evitando `NaN`, datas inválidas e conteúdo inesperado em relatórios. O registro original não é removido do estado por essa filtragem de apresentação.
+- `cloudSave()` agora verifica novamente o usuário e a instância do cliente após cada `fetchLatestProfile()` usado em tratamento de conflito. Os handlers de erro também verificam usuário e cliente para não exibir estado obsoleto após troca de conta.
+- Teste adicional cobre registros de foco malformados/injeção e outro cobre leituras atrasadas de conflito no cloudSave.
+- GitHub Actions run #175 (commit `4837285c681ee7eac0dfa2c11141cda2460ad855`) concluiu com sucesso: **32 testes aprovados, 0 falhas**; verificação de sintaxe aprovada.
+- A execução #173/174 falhou durante a construção de uma asserção de teste; a falha foi corrigida e a execução #175 passou. Não ocultar o histórico de falha intermediária.
+- A branch de produção e o Supabase não foram modificados.
