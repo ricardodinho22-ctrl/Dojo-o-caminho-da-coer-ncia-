@@ -123,7 +123,7 @@ function applyProfileSnapshot(snapshot){
     focusSessions:snapshot.focusSessions,
     customQuotes:snapshot.customQuotes,
     reminders:snapshot.reminders,
-    plusData:S.plusData
+    plusData:snapshot.plusData
   });
   // Persist first: quota/storage errors must not leave memory half-hydrated.
   localStorage.setItem(dataKey(),serialized);
@@ -827,7 +827,7 @@ async function resolveSyncConflict(choice){
       const remote=await fetchLatestProfile(client,userId);
       if(!isCurrentSession())return;
       if(!remote)throw new Error("O perfil remoto não foi encontrado.");
-      const remoteSnapshot=normalizeCloudProfile(remote,defaults.map((name,i)=>({id:"h"+i,name,custom:false})));
+      const remoteSnapshot=normalizeCloudProfile(remote,defaults.map((name,i)=>({id:"h"+i,name,custom:false})),S.plusData);
       applyProfileSnapshot(remoteSnapshot);
       S.cloudRevision=remote.revision||1;
       S.cloudExists=true;
@@ -881,7 +881,7 @@ async function loadCloud(){
     if(!S.user||S.user.id!==userId||S.sb!==client)return;
     if(data){
       // Validate the complete remote row before changing any live state.
-      const remoteSnapshot=normalizeCloudProfile(data,defaults.map((name,i)=>({id:"h"+i,name,custom:false})));
+      const remoteSnapshot=normalizeCloudProfile(data,defaults.map((name,i)=>({id:"h"+i,name,custom:false})),S.plusData);
       S.cloudExists=true;
       S.cloudRevision=data.revision||1;
       const hasNewLocalEditsDuringHydration=
