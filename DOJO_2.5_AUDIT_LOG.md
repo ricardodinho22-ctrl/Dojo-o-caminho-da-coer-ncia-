@@ -310,3 +310,12 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - O service worker mantém navegação network-first, cache estático em allowlist e não armazena respostas de APIs/autenticação/outros domínios.
 - GitHub Actions run #180, commit `ea2b3ebb51be3fe1218e7d95dd72e523cb24b82a`: sintaxe aprovada e 32 testes aprovados, 0 falhas.
 - A comparação atual da branch candidata com `Versao-2.0` é 35 commits à frente e 0 atrás. Produção permanece intacta.
+
+
+### Compatibilidade de backup e validação de arquivos arquivados — 25/12/2026
+- A revisão do importador identificou que backups com missões antigas sem a propriedade opcional `closing` eram rejeitados, apesar de a ausência desse campo ser compatível com registros legados.
+- A validação agora aceita `closing` ausente ou nulo e continua validando a estrutura quando o fechamento está presente.
+- Chaves de missões arquivadas agora exigem uma data real antes do separador `#`, não apenas o padrão textual de data.
+- Foi adicionado o 33º teste automatizado cobrindo a compatibilidade legada e a rejeição de data impossível em chave arquivada.
+- O commit de código/testes é `f6f8921`; GitHub Actions run #190 foi iniciado e ainda está aguardando execução no momento deste registro.
+- Nenhuma alteração em Supabase, Edge Function ou branch de produção.
