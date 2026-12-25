@@ -168,10 +168,19 @@ function pendingSyncKey(){
 }
 
 function save(){
+  const syncKey=pendingSyncKey();
+  let previousPending=null;
   try{
+    previousPending=syncKey?localStorage.getItem(syncKey):null;
+    if(syncKey)localStorage.setItem(syncKey,"1");
     localStorage.setItem(dataKey(),JSON.stringify(getData()));
-    if(pendingSyncKey())localStorage.setItem(pendingSyncKey(),"1");
   }catch(error){
+    if(syncKey){
+      try{
+        if(previousPending===null)localStorage.removeItem(syncKey);
+        else localStorage.setItem(syncKey,previousPending);
+      }catch{}
+    }
     toast("Não foi possível salvar neste aparelho. Exporte um backup.");
     console.error("DOJO local save:",error);
     return false;
