@@ -147,7 +147,7 @@ function load(){
     S.dailyMissions=d.dailyMissions&&typeof d.dailyMissions==="object"&&!Array.isArray(d.dailyMissions)?d.dailyMissions:{};
     S.customQuotes=Array.isArray(d.customQuotes)?d.customQuotes:["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00",...(d.reminders||{})};
-    S.plusData=normalizePlusData(d.plusData);
+    try{S.plusData=normalizePlusData(d.plusData);}catch(error){console.warn("DOJO Plus local data invalid:",error);S.plusData=emptyPlusData();}
   }catch{
     S.habits=defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
     S.checks={};
