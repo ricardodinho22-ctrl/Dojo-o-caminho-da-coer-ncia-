@@ -142,3 +142,10 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 3. Confirmar que os dados remotos da conta anterior não aparecem no estado local da nova conta.
 4. Repetir escolhendo manter a versão local; confirmar que uma resposta atrasada não altera o estado da sessão seguinte.
 5. Repetir com troca de cliente/configuração e confirmar interrupção segura.
+
+
+## 17. Validação da rodada 25/12/2026
+- `normalizeFocusSessions()` filtra sessões remotas inválidas antes da renderização e de relatórios; o estado original permanece intacto.
+- `cloudSave()` verifica usuário e cliente após leituras remotas de conflito e limita mensagens de erro à sessão atual.
+- GitHub Actions run #175: sintaxe aprovada, 32 testes aprovados, 0 falhas.
+- O beta manual continua obrigatório para troca de conta, conflito real, Android/offline e restauração de backup.
