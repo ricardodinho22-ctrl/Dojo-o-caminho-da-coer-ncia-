@@ -1,3 +1,5 @@
+import { normalizeFocusSessions } from "./focus.js";
+
 // Linha do tempo e relatórios derivados dos dados já sincronizados pelo perfil.
 
 const short = (value, max = 220) => String(value ?? "").trim().slice(0, max);
@@ -77,7 +79,7 @@ export function buildTimeline(data = {}, limit = 40) {
     }
   }
 
-  for (const session of Array.isArray(data.focusSessions) ? data.focusSessions : []) {
+  for (const session of normalizeFocusSessions(data.focusSessions)) {
     add(session.date, "focus", "Sessão de foco concluída",
       Number(session.durationMinutes) + " minutos de atenção dedicada",
       session.completedAt, session.id);
@@ -109,7 +111,7 @@ export function summarizePeriod(data = {}, days = 7, today) {
   const goalsCompleted = (Array.isArray(data.goals) ? data.goals : []).filter(goal =>
     goal.done && inRange(String(goal.completedAt || "").slice(0, 10))
   ).length;
-  const focusSessions = (Array.isArray(data.focusSessions) ? data.focusSessions : []).filter(item => inRange(item.date));
+  const focusSessions = normalizeFocusSessions(data.focusSessions).filter(item => inRange(item.date));
   const missionsCompleted = Object.values(data.dailyMissions || {}).filter(mission =>
     mission?.closing?.completed === true && inRange(mission.date)
   ).length;
