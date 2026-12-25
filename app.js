@@ -1,6 +1,6 @@
 
 import { getDailyQuote } from "./reflections.js";
-import { validateBackup, normalizeCloudProfile, preserveLegacyFocusSessions } from "./backup.js";
+import { validateBackup, normalizeCloudProfile, preserveLegacyFocusSessions, commitBackupSnapshot } from "./backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
 import { createFocusSession, normalizeFocusSessions, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
 import { toggleGoalCompletion } from "./goals.js";
@@ -1199,21 +1199,28 @@ $("importBackup").onchange=async(event)=>{
     const imported=validateBackup(JSON.parse(await file.text()));
     if(!confirm("Restaurar este backup vai substituir os dados atuais desta conta/aparelho. Deseja continuar?"))return;
 
-    S.habits=imported.habits;
-    S.checks=imported.checks;
-    S.journal=imported.journal;
-    S.goals=imported.goals;
-    S.reviews=imported.reviews;
-    S.dailyMissions=imported.dailyMissions;
-    S.focusSessions=imported.focusSessions;
-    S.focusSessionsPresent=true;
-    S.customQuotes=imported.customQuotes;
-    S.reminders=imported.reminders;
-
-    if(save()){
-      render();
-      toast("Backup restaurado.");
-    }
+    const snapshot={
+      habits:imported.habits,
+      checks:imported.checks,
+      journal:imported.journal,
+      goals:imported.goals,
+      reviews:imported.reviews,
+      dailyMissions:imported.dailyMissions,
+      focusSessions:imported.focusSessions,
+      focusSessionsPresent:true,
+      customQuotes:imported.customQuotes,
+      reminders:imported.reminders
+    };
+    commitBackupSnapshot({
+      storage:localStorage,
+      dataKey:dataKey(),
+      pendingKey:pendingSyncKey(),
+      snapshot,
+      state:S
+    });
+    cloudSave();
+    render();
+    toast("Backup restaurado.");
   }catch(error){
     toast("Não foi possível restaurar: "+error.message);
   }finally{
