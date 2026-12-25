@@ -177,3 +177,33 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 - Foram adicionados três testes de regressão em `backup-atomic.test.js`: gravação antes da aplicação, falha de persistência sem mutação do estado e restauração do marcador pendente.
 - GitHub Actions run #226 concluído: sintaxe aprovada, **38/38 testes aprovados e 0 falhas**. O run #224 também havia aprovado a mesma suíte.
 - Testes manuais de restauração com dados reais e armazenamento cheio continuam pendentes no roteiro beta.
+
+
+## 20. DOJO Plus — validação do beta gratuito
+
+### Testes automatizados
+- [ ] Validar criação de rotina com diferentes exercícios, séries, repetições e segundos.
+- [ ] Rejeitar rotina vazia, séries fora do limite e unidades desconhecidas.
+- [ ] Registrar apenas séries que pertencem à rotina selecionada.
+- [ ] Validar práticas de meditação, respiração e mantra, duração e datas.
+- [ ] Validar criação de projeto, prazo e conclusão imutável de etapas.
+- [ ] Conferir relatórios 7/30/90 com registros dentro e fora do período.
+- [ ] Validar importação de backup v5 e compatibilidade com v1-v4.
+- [ ] Confirmar que Plus não entra no payload Supabase antes da migration.
+
+### Testes manuais Android/desktop
+- [ ] Criar rotina, marcar séries, salvar treino, fechar e reabrir o app.
+- [ ] Criar prática de respiração/meditação/mantra e verificar histórico.
+- [ ] Criar projeto, marcar etapas, pausar e retomar.
+- [ ] Conferir relatórios 7/30/90 com dados reais.
+- [ ] Exportar backup v5, restaurar em conta/aparelho de teste e verificar todos os dados.
+- [ ] Trocar entre duas contas no mesmo aparelho e confirmar isolamento dos dados Plus.
+- [ ] Usar offline e confirmar persistência local.
+- [ ] Confirmar aviso claro de que Plus ainda não sincroniza com a nuvem.
+- [ ] Conferir contraste, foco, labels e leitor de tela.
+
+### Portão de sincronização
+- [ ] Restabelecer acesso administrativo Supabase e confirmar projeto/schema/RLS.
+- [ ] Aplicar migration 20261225090000_dojo_plus_data.sql em ambiente de teste.
+- [ ] Só então habilitar plus_data no payload e normalização de perfil remoto.
+- [ ] Testar conflito entre dois dispositivos e troca de conta.
