@@ -358,3 +358,26 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - Os testes Plus cobrem criação/validação de rotinas, registro de séries, práticas, projetos, relatórios 7/30/90 e backup v5 com compatibilidade legada.
 - CI é validação automatizada; não substitui teste manual no Android, troca real de contas, armazenamento, sincronização, migration, acessibilidade ou CORS.
 - Produção permanece intacta. PR #3 segue draft, aberta e não mesclada.
+
+
+
+## Revisão de liberação — 25/12/2026 (continuação)
+
+- PR #3 consultada novamente: aberta, draft, não mesclada; base `Versao-2.0`, head `dojo-2.5-release-candidate`, SHA `37213214bf3f43662f4a52a72d51c142a4105b60`. Produção permanece separada.
+- GitHub Actions run #283 (pull_request) terminou com sucesso para esse SHA; passos de sintaxe e testes concluídos com sucesso. O histórico da rodada registra 45/45 testes, 0 falhas.
+- A revisão do `TEST_PLAN_2.5.md` encontrou números históricos divergentes (38, 35, 32 e 45), referências antigas de cache e status desatualizados. O plano foi reescrito para refletir o estado atual e separar itens confirmados, pendentes e bloqueados.
+- O workflow passa a verificar explicitamente a sintaxe de `plus.js`, além de executar `npm test`.
+- README atualizado para backup v5, cache v2-12, Plus local-first e status real de publicação.
+- Política de Privacidade e Termos atualizados para explicar o beta 2.5, armazenamento local Plus e ausência de cobrança. Os campos de responsável e contato permanecem placeholders deliberados; não podem ir ao público sem preenchimento e revisão jurídica.
+- Supabase `get_project` e `list_projects`: projeto `rhqfrsaiooddrudhbhum` `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.018. Edge Function `delete-account` ativa na versão 4, `verify_jwt=true`.
+- Consultas read-only SQL e listagem de migrations continuam bloqueadas por erro PostgreSQL `28P01 password authentication failed for user postgres`. Nenhuma alteração no banco foi executada. Security Advisor não retornou por indisponibilidade/hibernação do endpoint de advisor; isso não representa aprovação.
+- O usuário informou que os testes anteriores de autenticação, troca de conta e isolamento foram aprovados. Eles são considerados aprovados historicamente; permanece pendente testar a separação local dos novos dados Plus entre duas contas e repetir testes de conta apenas se alterações futuras afetarem esses fluxos.
+- Não houve merge, deploy, aplicação da migration Plus v7 ou alteração na branch `Versao-2.0`.
+
+### Bloqueios restantes antes de publicar
+1. Novo CI após a inclusão de `plus.js` na checagem explícita de sintaxe.
+2. Testes manuais Plus, backup/restauração, PWA/offline e Android/desktop.
+3. Restabelecer SQL administrativo e validar schema/RLS/migrations; decidir manter Plus local no beta ou concluir sincronização com migration v7.
+4. CORS/preflight e fluxo de exclusão com conta descartável (sem repetir a bateria de conta já aprovada, salvo necessidade).
+5. Preencher responsável e contato, revisar privacidade/termos e concluir revisão jurídica.
+6. Confirmar Pages, revisar diff final, aprovação explícita, merge e smoke test pós-deploy.
