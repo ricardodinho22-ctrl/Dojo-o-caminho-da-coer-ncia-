@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - dojo-2.5-dev
+      - dojo-2.5-release-candidate
       - Versao-2.0
   pull_request:
     branches:
       - dojo-2.5-dev
+      - dojo-2.5-release-candidate
       - Versao-2.0
 
 permissions:
@@ -24,6 +26,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check plus.js
           node --check daily-mission.js
           node --check backup.js
           node --check goals.js

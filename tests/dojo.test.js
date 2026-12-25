@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { dailyQuotes, getDailyQuote } from "../reflections.js";
-import { validateBackup, preserveLegacyFocusSessions } from "../backup.js";
+import { validateBackup, normalizeCloudProfile, preserveLegacyFocusSessions } from "../backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, toggleGoalCompletion, getGoalProgress } from "../goals.js";
-import { createFocusSession, summarizeFocusSessions } from "../focus.js";
+import { createFocusSession, normalizeFocusSessions, summarizeFocusSessions } from "../focus.js";
 import { buildTimeline, summarizePeriod } from "../timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate } from "../daily-mission.js";
 
@@ -40,7 +40,7 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
 
 test("the service worker caches the app's required static modules and legal pages", async () => {
   const sw = await read("../sw.js");
-  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./focus.js", "./timeline.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
+  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./focus.js", "./timeline.js", "./reflections.js", "./plus.js", "./styles.css", "./privacy.html", "./terms.html"]) {
     assert.ok(sw.includes(path), `missing from service worker cache list: ${path}`);
   }
 });
@@ -132,10 +132,10 @@ test("schema persists daily missions and preserves per-user access policies", as
 
 test("backup v4 includes missions and focus sessions while accepting previous formats", async () => {
   const app = await read("../app.js");
-  assert.match(app, /formatVersion:4/);
+  assert.match(app, /formatVersion:5/);
   assert.match(app, /dailyMissions:S\.dailyMissions/);
   const backup = await read("../backup.js");
-  assert.match(backup, /\[undefined, 1, 2, 3, 4\]/);
+  assert.match(backup, /\[undefined, 1, 2, 3, 4, 5\]/);
 });
 
 
@@ -425,4 +425,189 @@ test("cloud hydration distinguishes pre-existing offline changes from edits made
   assert.match(app, /hasNewLocalEditsDuringHydration/);
   assert.match(app, /showSyncConflict\(JSON\.parse\(JSON\.stringify\(getData\(\)\)\),data\)/);
   assert.match(app, /localStorage\.removeItem\(syncKeyAtStart\)/);
+});
+
+
+test("timeline and period summaries reject impossible calendar dates", () => {
+  const data = {
+    habits: [{ id: "h1", name: "Estudar" }],
+    checks: { "2026-02-30": { h1: true } },
+    journal: [{ id: "j-invalid", date: "2026-02-30", v: "Registro inválido", o: "", l: "" }]
+  };
+  assert.deepEqual(buildTimeline(data, 10), []);
+  assert.throws(() => summarizePeriod({}, 7, "2026-02-30"), /Período inválido/);
+  assert.throws(() => summarizePeriod({}, 7, "2026-13-01"), /Período inválido/);
+});
+
+
+test("sync conflict resolution aborts when the account or client changes during async work", async () => {
+  const app = await read("../app.js");
+  const start = app.indexOf("async function resolveSyncConflict(choice){");
+  const end = app.indexOf('\n\n$("keepLocalVersion")', start);
+  assert.ok(start >= 0 && end > start, "conflict resolver should remain isolated");
+  const resolver = app.slice(start, end);
+  assert.match(resolver, /S\.user\.id===userId&&S\.sb===client&&S\.cloudConflict/);
+  assert.equal((resolver.match(/if\(!isCurrentSession\(\)\)return/g) || []).length, 4);
+});
+
+
+test("focus history ignores malformed cloud records before rendering or reporting", async () => {
+  const valid = {
+    id: "focus-valid", date: "2026-12-14", durationMinutes: 25,
+    startedAt: "2026-12-14T12:00:00.000Z", completedAt: "2026-12-14T12:25:00.000Z"
+  };
+  const malformed = [
+    { ...valid, id: "focus-xss", durationMinutes: '<img src=x onerror=alert(1)>' },
+    { ...valid, id: "focus-date", date: "2026-02-31" },
+    { ...valid, id: "focus-time", completedAt: "not-a-date" }
+  ];
+  assert.deepEqual(normalizeFocusSessions([valid, ...malformed]), [createFocusSession(valid)]);
+  assert.deepEqual(summarizeFocusSessions([valid, ...malformed]), {
+    count: 1, minutes: 25, byDuration: { 5: 0, 10: 0, 15: 0, 25: 1 }
+  });
+  const app = await read("../app.js");
+  const renderer = app.slice(app.indexOf("function renderFocusSessions()"), app.indexOf("function renderTimeline()"));
+  assert.match(renderer, /normalizeFocusSessions\(S\.focusSessions\)/);
+  assert.doesNotMatch(renderer, /S\.focusSessions\.slice\(-10\)/);
+});
+
+
+
+test("cloud save ignores delayed conflict reads and errors after account or client changes", async () => {
+  const app = await read("../app.js");
+  const start = app.indexOf("async function cloudSave(){");
+  const end = app.indexOf("async function resolveSyncConflict", start);
+  assert.ok(start >= 0 && end > start, "cloud save should remain isolated");
+  const saver = app.slice(start, end);
+  const fetchCall = "const remote=await fetchLatestProfile(client,userId);";
+  const sessionGuard = "if(!S.user||S.user.id!==userId||S.sb!==client)return;";
+  assert.equal(saver.split(fetchCall).length - 1, 2);
+  assert.equal(saver.split(sessionGuard).length - 1, 3);
+  assert.ok(saver.includes('if(S.user?.id===userId&&S.sb===client)status("Falha na sincronização:'));
+  assert.ok(saver.includes('if(S.user?.id===userId&&S.sb===client)status("Fila de sincronização:'));
+});
+
+
+test("backup accepts legacy mission closings and rejects impossible archive dates", () => {
+  const mission = {
+    id: "mission-legacy",
+    date: "2026-12-14",
+    title: "Estudar",
+    action: "Praticar por 20 minutos",
+    status: "planned",
+    checkIns: [],
+    obstacles: [],
+    adaptations: []
+  };
+  const base = {
+    formatVersion: 4,
+    habits: [{ id: "h0", name: "Hábito", custom: false }],
+    checks: {},
+    journal: [],
+    goals: [],
+    reviews: [],
+    dailyMissions: { "2026-12-14": mission }
+  };
+  assert.doesNotThrow(() => validateBackup(base));
+  assert.throws(() => validateBackup({
+    ...base,
+    dailyMissions: { "2026-02-31#mission-legacy": mission }
+  }), /Chave de missão inválida/);
+});
+
+
+test("cloud profile normalization validates every field before returning a snapshot", () => {
+  const remote = {
+    habits: [{ id: "h1", name: "Estudar", custom: false }],
+    checks: { "2026-12-14": { h1: true } },
+    journal: [{ id: "j1", date: "2026-12-14", v: "Registro", o: "", l: "" }],
+    goals: [{
+      id: "g1", title: "Meta", next: "Agir", done: false,
+      steps: [{ id: "s1", title: "Etapa", done: false }]
+    }],
+    reviews: [{ id: "r1", date: "2026-12-14", a: "", b: "", c: "", d: "", e: "", f: "" }],
+    daily_missions: {},
+    focus_sessions: [{
+      id: "f1", date: "2026-12-14", durationMinutes: 25,
+      startedAt: "2026-12-14T12:00:00.000Z", completedAt: "2026-12-14T12:25:00.000Z"
+    }],
+    custom_quotes: ["Frase", ""],
+    reminders: { enabled: true, morning: "07:00", night: "21:00" }
+  };
+  const localPlusData = { version: 1, routines: [{ id: "local-routine", name: "Treino local", exercises: [{ id: "ex1", name: "Flexão", sets: 2, target: 8, unit: "reps" }] }], workouts: [], practices: [], projects: [] };
+  const normalized = normalizeCloudProfile(remote, undefined, localPlusData);
+  assert.equal(normalized.habits[0].id, "h1");
+  assert.equal(normalized.goals[0].steps[0].title, "Etapa");
+  assert.equal(normalized.focusSessions[0].durationMinutes, 25);
+  assert.equal(normalized.focusSessionsPresent, true);
+  assert.deepEqual(normalized.plusData, localPlusData, "cloud hydration must preserve local-only Plus data");
+  assert.throws(() => normalizeCloudProfile({
+    ...remote,
+    goals: [{ ...remote.goals[0], title: null }]
+  }), /título precisa ser texto/);
+  assert.throws(() => normalizeCloudProfile({
+    ...remote,
+    checks: { "2026-02-31": { h1: true } }
+  }), /Data de marcação inválida/);
+  assert.throws(() => normalizeCloudProfile({
+    ...remote,
+    reminders: { enabled: true, morning: "99:99", night: "21:00" }
+  }), /Horário do lembrete da manhã inválido/);
+});
+
+test("cloud hydration validates and persists a complete snapshot before applying live state", async () => {
+  const app = await read("../app.js");
+  assert.match(app, /function applyProfileSnapshot\(snapshot\)/);
+  assert.match(app, /plusData:snapshot\.plusData/);
+  assert.match(app, /localStorage\.setItem\(dataKey\(\),serialized\);\s*Object\.assign\(S,snapshot\);/);
+  const load = app.slice(app.indexOf("async function loadCloud()"), app.indexOf("function handleSignedOut()"));
+  assert.ok(load.includes("normalizeCloudProfile(data,defaults.map((name,i)=>({id:\"h\"+i,name,custom:false})),S.plusData)"));
+  assert.ok(load.indexOf("normalizeCloudProfile(data") < load.indexOf("S.cloudExists=true"));
+  assert.ok(load.indexOf("applyProfileSnapshot(remoteSnapshot)") >= 0);
+  const applied=load.indexOf("applyProfileSnapshot(remoteSnapshot)");
+  const ready=load.indexOf("S.cloudReady=true;",applied);
+  const rendered=load.indexOf("render();",ready);
+  assert.ok(applied>=0&&ready>applied&&rendered>ready);
+  const resolver = app.slice(app.indexOf("async function resolveSyncConflict(choice)"), app.indexOf(' $("keepLocalVersion")'));
+  assert.ok(resolver.includes("normalizeCloudProfile(remote,defaults.map((name,i)=>({id:\"h\"+i,name,custom:false})),S.plusData)"));
+  assert.ok(resolver.indexOf("normalizeCloudProfile(remote") < resolver.indexOf("applyProfileSnapshot(remoteSnapshot)"));
+});
+
+test("Plus workspace is wired to the UI, local snapshot and versioned backup", async () => {
+  const [html,app,backup,sql,migration] = await Promise.all([
+    read("../index.html"),read("../app.js"),read("../backup.js"),
+    read("../schema.sql"),read("../supabase/migrations/20261225090000_dojo_plus_data.sql")
+  ]);
+  for(const id of ["plusRoutineForm","plusPracticeForm","plusProjectForm","plusReport"]) assert.ok(html.includes('id="'+id+'"'));
+  assert.match(app,/plusData:S\.plusData/);
+  assert.match(app,/plusData:imported\.plusData/);
+  assert.match(app,/plusData\s*,\.\.\.profileData/);
+  assert.match(backup,/normalizePlusData\(input\.plusData\)/);
+  assert.match(sql,/plus_data jsonb not null/i);
+  assert.match(migration,/add column if not exists plus_data jsonb/i);
+  assert.match(migration,/version, description\)\s*values \(7/i);
+});
+
+
+test("Plus UI mutations require transactional persistence before success", async () => {
+  const app = await read("../app.js");
+  const renderer = app.slice(app.indexOf("function renderPlus()"), app.indexOf("function renderPlusReport(days)"));
+  assert.equal((renderer.match(/commitPlusData\(/g) || []).length, 5);
+  assert.doesNotMatch(renderer, /S\.plusData\.(?:routines|workouts|projects)\s*=/);
+  const forms = app.slice(app.indexOf('$("plusRoutineForm")'), app.indexOf('document.querySelectorAll("[data-plus-period]")'));
+  assert.equal((forms.match(/commitPlusData\(/g) || []).length, 3);
+  assert.doesNotMatch(forms, /S\.plusData\.(?:routines|practices|projects)\.push/);
+  const helper = app.slice(app.indexOf("function commitPlusData("), app.indexOf("function renderPlus()"));
+  assert.match(helper, /commitPlusMutation\(S,nextData,save\)/);
+  assert.match(helper, /if\(!commitPlusMutation\(S,nextData,save\)\)\{render\(\);return false;\}/);
+});
+
+
+test("local save writes the pending marker before data and restores it on failure", async () => {
+  const app = await read("../app.js");
+  const save = app.slice(app.indexOf("function save()"), app.indexOf("function commitPlusData("));
+  assert.ok(save.indexOf('localStorage.setItem(syncKey,"1")') < save.indexOf("localStorage.setItem(dataKey(),JSON.stringify(getData()))"));
+  assert.match(save, /if\(previousPending===null\)localStorage\.removeItem\(syncKey\)/);
+  assert.match(save, /else localStorage\.setItem\(syncKey,previousPending\)/);
+  assert.match(save, /return false;/);
 });

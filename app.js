@@ -1,11 +1,12 @@
 
 import { getDailyQuote } from "./reflections.js";
-import { validateBackup, preserveLegacyFocusSessions } from "./backup.js";
+import { validateBackup, normalizeCloudProfile, preserveLegacyFocusSessions, commitBackupSnapshot } from "./backup.js";
 import { createGoal, normalizeGoal, toggleGoalStep, getGoalProgress } from "./goals.js";
-import { createFocusSession, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
+import { createFocusSession, normalizeFocusSessions, summarizeFocusSessions, FOCUS_DURATIONS } from "./focus.js";
 import { toggleGoalCompletion } from "./goals.js";
 import { buildTimeline, summarizePeriod } from "./timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
+import { emptyPlusData, normalizePlusData, commitPlusMutation, createRoutine, createWorkout, createPractice, createProject, toggleProjectTask, summarizePlus } from "./plus.js";
 
 let createClient=null;
 
@@ -74,6 +75,7 @@ const S={
   focusSessionsPresent:false,
   customQuotes:["",""],
   reminders:{enabled:false,morning:"07:00",night:"21:00"},
+  plusData:emptyPlusData(),
   sb:null,
   user:null,
   cloudRevision:1,
@@ -105,8 +107,27 @@ function getData(){
     dailyMissions:S.dailyMissions,
     focusSessions:S.focusSessions,
     customQuotes:S.customQuotes,
-    reminders:S.reminders
+    reminders:S.reminders,
+    plusData:S.plusData
   };
+}
+
+function applyProfileSnapshot(snapshot){
+  const serialized=JSON.stringify({
+    habits:snapshot.habits,
+    checks:snapshot.checks,
+    journal:snapshot.journal,
+    goals:snapshot.goals,
+    reviews:snapshot.reviews,
+    dailyMissions:snapshot.dailyMissions,
+    focusSessions:snapshot.focusSessions,
+    customQuotes:snapshot.customQuotes,
+    reminders:snapshot.reminders,
+    plusData:snapshot.plusData
+  });
+  // Persist first: quota/storage errors must not leave memory half-hydrated.
+  localStorage.setItem(dataKey(),serialized);
+  Object.assign(S,snapshot);
 }
 
 function load(){
@@ -126,6 +147,7 @@ function load(){
     S.dailyMissions=d.dailyMissions&&typeof d.dailyMissions==="object"&&!Array.isArray(d.dailyMissions)?d.dailyMissions:{};
     S.customQuotes=Array.isArray(d.customQuotes)?d.customQuotes:["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00",...(d.reminders||{})};
+    try{S.plusData=normalizePlusData(d.plusData);}catch(error){console.warn("DOJO Plus local data invalid:",error);S.plusData=emptyPlusData();}
   }catch{
     S.habits=defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
     S.checks={};
@@ -137,6 +159,7 @@ function load(){
     S.dailyMissions={};
     S.customQuotes=["",""];
     S.reminders={enabled:false,morning:"07:00",night:"21:00"};
+    S.plusData=emptyPlusData();
   }
 }
 
@@ -145,10 +168,19 @@ function pendingSyncKey(){
 }
 
 function save(){
+  const syncKey=pendingSyncKey();
+  let previousPending=null;
   try{
+    previousPending=syncKey?localStorage.getItem(syncKey):null;
+    if(syncKey)localStorage.setItem(syncKey,"1");
     localStorage.setItem(dataKey(),JSON.stringify(getData()));
-    if(pendingSyncKey())localStorage.setItem(pendingSyncKey(),"1");
   }catch(error){
+    if(syncKey){
+      try{
+        if(previousPending===null)localStorage.removeItem(syncKey);
+        else localStorage.setItem(syncKey,previousPending);
+      }catch{}
+    }
     toast("Não foi possível salvar neste aparelho. Exporte um backup.");
     console.error("DOJO local save:",error);
     return false;
@@ -187,11 +219,12 @@ function renderPersonalSettings(){
 function renderFocusSessions(){
   const host=$("focusSessionHistory");
   if(!host)return;
-  const summary=summarizeFocusSessions(S.focusSessions);
+  const validSessions=normalizeFocusSessions(S.focusSessions);
+  const summary=summarizeFocusSessions(validSessions);
   $("focusSessionSummary").textContent=summary.count
     ?summary.count+" sessão(ões) concluída(s) · "+summary.minutes+" minutos de foco"
     :"Nenhuma sessão concluída ainda.";
-  host.innerHTML=S.focusSessions.slice(-10).reverse().map(session=>`
+  host.innerHTML=validSessions.slice(-10).reverse().map(session=>`
     <div class="focus-session">
       <b>${session.durationMinutes} minutos</b>
       <small>${dateLabel(session.date)} · ${new Date(session.completedAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</small>
@@ -350,6 +383,71 @@ function renderDailyMission(){
     }catch(error){toast(error.message);}
   };
 }
+
+function commitPlusData(nextData,successMessage){
+  try{
+    if(!commitPlusMutation(S,nextData,save)){render();return false;}
+    render();
+    if(successMessage)toast(successMessage);
+    return true;
+  }catch(error){
+    toast(error.message);
+    render();
+    return false;
+  }
+}
+
+function renderPlus(){
+  const data=S.plusData||emptyPlusData();
+  if(!$("plusRoutineList"))return;
+  $("plusRoutineList").innerHTML=data.routines.map(routine=>{
+    const workout=data.workouts.find(item=>item.routineId===routine.id&&item.date===today());
+    const completed=new Set(workout?.completed||[]);
+    const exercises=routine.exercises.map(exercise=>`
+      <div class="plus-exercise"><b>${esc(exercise.name)}</b><small>${exercise.sets} séries · ${exercise.target} ${exercise.unit==="seconds"?"segundos":"repetições"}</small>
+      <div class="plus-series">${Array.from({length:exercise.sets},(_,index)=>`<label><input type="checkbox" data-plus-set="${esc(exercise.id)}:${index}" data-plus-routine="${esc(routine.id)}" ${completed.has(exercise.id+":"+index)?"checked":""}> Série ${index+1}</label>`).join("")}</div></div>`).join("");
+    return `<article class="plus-item"><div class="row"><b>${esc(routine.name)}</b><button type="button" class="link" data-plus-delete-routine="${esc(routine.id)}">Excluir</button></div>${exercises}<div class="buttons"><button type="button" class="primary" data-plus-save-workout="${esc(routine.id)}">Salvar treino de hoje</button></div></article>`;
+  }).join("")||'<p class="tiny muted">Crie sua primeira rotina. Comece com movimentos confortáveis e respeite sua recuperação.</p>';
+  $("plusWorkoutLog").innerHTML=data.workouts.slice().reverse().slice(0,8).map(item=>`<p class="tiny muted">${dateLabel(item.date)} · ${esc(item.routineName)} · ${item.completed.length} série(s) registradas</p>`).join("");
+  const kindLabels={meditation:"Meditação",breathing:"Respiração",mantra:"Mantra"};
+  $("plusPracticeHistory").innerHTML=data.practices.slice().reverse().slice(0,12).map(item=>`<article class="plus-item"><b>${kindLabels[item.kind]} · ${item.minutes} min</b><small>${dateLabel(item.date)}</small>${item.note?`<p>${esc(item.note)}</p>`:""}</article>`).join("")||'<p class="tiny muted">Suas práticas registradas aparecerão aqui.</p>';
+  $("plusProjectList").innerHTML=data.projects.map(project=>`<article class="plus-item"><div class="row"><b>${esc(project.title)}</b><small>${project.paused?"Pausado":"Em andamento"}</small></div>${project.intent?`<p class="tiny muted">${esc(project.intent)}</p>`:""}${project.dueDate?`<small>Prazo: ${dateLabel(project.dueDate)}</small>`:""}<div class="plus-project-tasks">${project.tasks.map(task=>`<label><input type="checkbox" data-plus-task="${esc(task.id)}" data-plus-project="${esc(project.id)}" ${task.done?"checked":""}><span class="${task.done?"is-done":""}">${esc(task.title)}</span></label>`).join("")}</div><div class="buttons"><button type="button" class="secondary" data-plus-pause="${esc(project.id)}">${project.paused?"Retomar":"Pausar"}</button><button type="button" class="secondary" data-plus-delete-project="${esc(project.id)}">Excluir</button></div></article>`).join("")||'<p class="tiny muted">Projetos ajudam a transformar uma intenção em próximos passos possíveis.</p>';
+  renderPlusReport(7);
+  document.querySelectorAll("[data-plus-save-workout]").forEach(button=>button.onclick=()=>{
+    const routine=data.routines.find(item=>item.id===button.dataset.plusSaveWorkout);if(!routine)return;
+    const completed=[...document.querySelectorAll("[data-plus-routine]")].filter(input=>input.dataset.plusRoutine===routine.id&&input.checked).map(input=>input.dataset.plusSet);
+    try{
+      const entry=createWorkout({routine,date:today(),completed});
+      const workouts=[...S.plusData.workouts.filter(item=>!(item.routineId===routine.id&&item.date===today())),entry];
+      commitPlusData({...S.plusData,workouts},"Treino registrado. Respeite seu ritmo.");
+    }catch(error){toast(error.message);}
+  });
+  document.querySelectorAll("[data-plus-delete-routine]").forEach(button=>button.onclick=()=>{
+    if(!confirm("Excluir esta rotina? O histórico de treinos será preservado."))return;
+    commitPlusData({...S.plusData,routines:S.plusData.routines.filter(item=>item.id!==button.dataset.plusDeleteRoutine)});
+  });
+  document.querySelectorAll("[data-plus-task]").forEach(input=>input.onchange=()=>{
+    const project=S.plusData.projects.find(item=>item.id===input.dataset.plusProject);if(!project)return;
+    try{
+      const projects=S.plusData.projects.map(item=>item.id===project.id?toggleProjectTask(project,input.dataset.plusTask):item);
+      commitPlusData({...S.plusData,projects});
+    }catch(error){toast(error.message);render();}
+  });
+  document.querySelectorAll("[data-plus-pause]").forEach(button=>button.onclick=()=>{
+    const project=S.plusData.projects.find(item=>item.id===button.dataset.plusPause);if(!project)return;
+    const projects=S.plusData.projects.map(item=>item.id===project.id?{...item,paused:!item.paused}:item);
+    commitPlusData({...S.plusData,projects});
+  });
+  document.querySelectorAll("[data-plus-delete-project]").forEach(button=>button.onclick=()=>{
+    if(!confirm("Excluir este projeto e suas etapas?"))return;
+    commitPlusData({...S.plusData,projects:S.plusData.projects.filter(item=>item.id!==button.dataset.plusDeleteProject)});
+  });
+}
+function renderPlusReport(days){
+  const report=summarizePlus(S.plusData,days,today());
+  $("plusReport").innerHTML=`<div class="stats plus-stats"><div><b>${report.workouts}</b><small>treinos</small></div><div><b>${report.setsCompleted}</b><small>séries concluídas</small></div><div><b>${report.practiceMinutes}</b><small>minutos de prática</small></div></div><p class="tiny muted">Período de ${days} dias · ${report.practices} prática(s) de atenção · ${report.activeProjects} projeto(s) ativo(s) · ${report.tasksCompleted} etapa(s) concluída(s).</p><p class="tiny muted">Os números descrevem registros, não seu valor pessoal. A ausência de registro não significa ausência de esforço.</p>`;
+}
+
 function render(){
   const active=S.habits;
 
@@ -408,6 +506,7 @@ function render(){
   renderPersonalSettings();
   renderFocusSessions();
   renderTimeline();
+  renderPlus();
 
   $("journalHistory").innerHTML=S.journal.slice().reverse().map(j=>`
     <div class="history">
@@ -643,7 +742,7 @@ $("reviewForm").onsubmit=e=>{
 $("export").onclick=()=>{
   const blob=new Blob([
     JSON.stringify({
-      formatVersion:4,
+      formatVersion:5,
       exportedAt:new Date().toISOString(),
       habits:S.habits,
       checks:S.checks,
@@ -653,7 +752,8 @@ $("export").onclick=()=>{
       dailyMissions:S.dailyMissions,
       focusSessions:S.focusSessions,
       customQuotes:S.customQuotes,
-      reminders:S.reminders
+      reminders:S.reminders,
+      plusData:S.plusData
     },null,2)
   ],{type:"application/json"});
 
@@ -690,7 +790,7 @@ async function fetchLatestProfile(client,userId){
 }
 
 function profilePayload(userId,snapshot,revision){
-  const {customQuotes,dailyMissions,focusSessions,...profileData}=snapshot;
+  const {customQuotes,dailyMissions,focusSessions,plusData,...profileData}=snapshot;
   return {user_id:userId,...profileData,daily_missions:dailyMissions||{},focus_sessions:focusSessions||[],custom_quotes:customQuotes,revision,updated_at:new Date().toISOString()};
 }
 
@@ -727,6 +827,7 @@ async function cloudSave(){
         if(result.error){
           if(result.error.code==="23505"){
             const remote=await fetchLatestProfile(client,userId);
+            if(!S.user||S.user.id!==userId||S.sb!==client)return;
             if(remote){showSyncConflict(snapshot,remote);toast("Conflito entre aparelhos. Abra Minha conta para escolher a versão.");return;}
           }
           status("Erro de sincronização: "+result.error.message);
@@ -734,6 +835,7 @@ async function cloudSave(){
         }
         if(!result.data){
           const remote=await fetchLatestProfile(client,userId);
+          if(!S.user||S.user.id!==userId||S.sb!==client)return;
           if(remote){
             showSyncConflict(snapshot,remote);
             return;
@@ -751,9 +853,9 @@ async function cloudSave(){
           cloudSave();
         }
       }catch(e){
-        if(S.user?.id===userId)status("Falha na sincronização: "+e.message);
+        if(S.user?.id===userId&&S.sb===client)status("Falha na sincronização: "+e.message);
       }
-    }).catch(error=>status("Fila de sincronização: "+error.message));
+    }).catch(error=>{if(S.user?.id===userId&&S.sb===client)status("Fila de sincronização: "+error.message);});
   },450);
 }
 
@@ -761,23 +863,16 @@ async function resolveSyncConflict(choice){
   if(!S.user||!S.sb||!S.cloudConflict)return;
   const userId=S.user.id;
   const client=S.sb;
+  const isCurrentSession=()=>Boolean(S.user&&S.user.id===userId&&S.sb===client&&S.cloudConflict);
   try{
     if(choice==="cloud"){
       const remote=await fetchLatestProfile(client,userId);
+      if(!isCurrentSession())return;
       if(!remote)throw new Error("O perfil remoto não foi encontrado.");
+      const remoteSnapshot=normalizeCloudProfile(remote,defaults.map((name,i)=>({id:"h"+i,name,custom:false})),S.plusData);
+      applyProfileSnapshot(remoteSnapshot);
       S.cloudRevision=remote.revision||1;
       S.cloudExists=true;
-      S.habits=Array.isArray(remote.habits)?remote.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
-      S.checks=remote.checks||{};
-      S.journal=remote.journal||[];
-      S.goals=Array.isArray(remote.goals)?remote.goals.map(normalizeGoal):[];
-      S.reviews=Array.isArray(remote.reviews)?remote.reviews:[];
-      S.focusSessions=Array.isArray(remote.focus_sessions)?remote.focus_sessions:[];
-      S.focusSessionsPresent=true;
-      S.dailyMissions=remote.daily_missions&&typeof remote.daily_missions==="object"&&!Array.isArray(remote.daily_missions)?remote.daily_missions:{};
-      S.customQuotes=Array.isArray(remote.custom_quotes)?remote.custom_quotes:["",""];
-      S.reminders={enabled:false,morning:"07:00",night:"21:00",...(remote.reminders||{})};
-      localStorage.setItem(dataKey(),JSON.stringify(getData()));
       if(pendingSyncKey())localStorage.removeItem(pendingSyncKey());
       hideSyncConflict();
       render();
@@ -785,6 +880,7 @@ async function resolveSyncConflict(choice){
       return;
     }
     const remote=await fetchLatestProfile(client,userId);
+    if(!isCurrentSession())return;
     if(!remote)throw new Error("O perfil remoto não foi encontrado.");
     const localSnapshot=JSON.parse(JSON.stringify(getData()));
     const nextRevision=(remote.revision||1)+1;
@@ -792,9 +888,11 @@ async function resolveSyncConflict(choice){
       .update(profilePayload(userId,localSnapshot,nextRevision))
       .eq("user_id",userId).eq("revision",remote.revision||1)
       .select("revision").maybeSingle();
+    if(!isCurrentSession())return;
     if(error)throw error;
     if(!data){
       const latest=await fetchLatestProfile(client,userId);
+      if(!isCurrentSession())return;
       if(latest)showSyncConflict(localSnapshot,latest);
       throw new Error("Houve outra alteração durante a resolução. Revise novamente.");
     }
@@ -804,7 +902,7 @@ async function resolveSyncConflict(choice){
     hideSyncConflict();
     status("Dados deste aparelho enviados para a nuvem.");
   }catch(error){
-    status("Não foi possível resolver o conflito: "+error.message);
+    if(isCurrentSession())status("Não foi possível resolver o conflito: "+error.message);
   }
 }
 
@@ -824,6 +922,8 @@ async function loadCloud(){
     const data=await fetchLatestProfile(client,userId);
     if(!S.user||S.user.id!==userId||S.sb!==client)return;
     if(data){
+      // Validate the complete remote row before changing any live state.
+      const remoteSnapshot=normalizeCloudProfile(data,defaults.map((name,i)=>({id:"h"+i,name,custom:false})),S.plusData);
       S.cloudExists=true;
       S.cloudRevision=data.revision||1;
       const hasNewLocalEditsDuringHydration=
@@ -836,7 +936,7 @@ async function loadCloud(){
           S.focusSessions=preserveLegacyFocusSessions(
             S.focusSessions,
             false,
-            data.focus_sessions
+            remoteSnapshot.focusSessions
           );
           S.focusSessionsPresent=true;
           localStorage.setItem(dataKey(),JSON.stringify(getData()));
@@ -852,7 +952,7 @@ async function loadCloud(){
           S.focusSessions=preserveLegacyFocusSessions(
             S.focusSessions,
             S.focusSessionsPresent,
-            data.focus_sessions
+            remoteSnapshot.focusSessions
           );
           S.focusSessionsPresent=true;
           localStorage.setItem(dataKey(),JSON.stringify(getData()));
@@ -862,17 +962,7 @@ async function loadCloud(){
         cloudSave();
         return;
       }
-      S.habits=Array.isArray(data.habits)?data.habits:defaults.map((name,i)=>({id:"h"+i,name,custom:false}));
-      S.checks=data.checks||{};
-      S.journal=Array.isArray(data.journal)?data.journal:[];
-      S.goals=Array.isArray(data.goals)?data.goals.map(normalizeGoal):[];
-      S.reviews=Array.isArray(data.reviews)?data.reviews:[];
-      S.focusSessions=Array.isArray(data.focus_sessions)?data.focus_sessions:[];
-      S.focusSessionsPresent=true;
-      S.dailyMissions=data.daily_missions&&typeof data.daily_missions==="object"&&!Array.isArray(data.daily_missions)?data.daily_missions:{};
-      S.customQuotes=Array.isArray(data.custom_quotes)?data.custom_quotes:["",""];
-      S.reminders={enabled:false,morning:"07:00",night:"21:00",...(data.reminders||{})};
-      localStorage.setItem(dataKey(),JSON.stringify(getData()));
+      applyProfileSnapshot(remoteSnapshot);
       if(syncKeyAtStart)localStorage.removeItem(syncKeyAtStart);
       S.cloudReady=true;
       render();
@@ -1191,27 +1281,65 @@ $("importBackup").onchange=async(event)=>{
     const imported=validateBackup(JSON.parse(await file.text()));
     if(!confirm("Restaurar este backup vai substituir os dados atuais desta conta/aparelho. Deseja continuar?"))return;
 
-    S.habits=imported.habits;
-    S.checks=imported.checks;
-    S.journal=imported.journal;
-    S.goals=imported.goals;
-    S.reviews=imported.reviews;
-    S.dailyMissions=imported.dailyMissions;
-    S.focusSessions=imported.focusSessions;
-    S.focusSessionsPresent=true;
-    S.customQuotes=imported.customQuotes;
-    S.reminders=imported.reminders;
-
-    if(save()){
-      render();
-      toast("Backup restaurado.");
-    }
+    const snapshot={
+      habits:imported.habits,
+      checks:imported.checks,
+      journal:imported.journal,
+      goals:imported.goals,
+      reviews:imported.reviews,
+      dailyMissions:imported.dailyMissions,
+      focusSessions:imported.focusSessions,
+      focusSessionsPresent:true,
+      customQuotes:imported.customQuotes,
+      reminders:imported.reminders,
+      plusData:imported.plusData
+    };
+    commitBackupSnapshot({
+      storage:localStorage,
+      dataKey:dataKey(),
+      pendingKey:pendingSyncKey(),
+      snapshot,
+      state:S
+    });
+    cloudSave();
+    render();
+    toast("Backup restaurado.");
   }catch(error){
     toast("Não foi possível restaurar: "+error.message);
   }finally{
     event.target.value="";
   }
 };
+
+
+$("plusRoutineForm").onsubmit=event=>{
+  event.preventDefault();const form=new FormData(event.currentTarget);
+  try{
+    const exercises=String(form.get("exercises")||"").split("\n").map(line=>line.trim()).filter(Boolean).map((line,index)=>{
+      const parts=line.split("|").map(value=>value.trim());
+      if(parts.length!==4)throw new Error("Linha "+(index+1)+": use nome | séries | alvo | reps ou seconds.");
+      return {name:parts[0],sets:Number(parts[1]),target:Number(parts[2]),unit:parts[3]};
+    });
+    const routine=createRoutine({name:form.get("name"),exercises});
+    if(commitPlusData({...S.plusData,routines:[...S.plusData.routines,routine]},"Rotina criada."))event.currentTarget.reset();
+  }catch(error){toast(error.message);}
+};
+$("plusPracticeForm").onsubmit=event=>{
+  event.preventDefault();const form=new FormData(event.currentTarget);
+  try{
+    const practice=createPractice({kind:form.get("kind"),minutes:form.get("minutes"),note:form.get("note"),date:today()});
+    if(commitPlusData({...S.plusData,practices:[...S.plusData.practices,practice]},"Prática registrada."))event.currentTarget.reset();
+  }catch(error){toast(error.message);}
+};
+$("plusProjectForm").onsubmit=event=>{
+  event.preventDefault();const form=new FormData(event.currentTarget);
+  try{
+    const tasks=String(form.get("tasks")||"").split("\n").map(value=>value.trim()).filter(Boolean);
+    const project=createProject({title:form.get("title"),intent:form.get("intent"),dueDate:form.get("dueDate")||null,tasks});
+    if(commitPlusData({...S.plusData,projects:[...S.plusData.projects,project]},"Projeto criado. Escolha uma próxima ação possível."))event.currentTarget.reset();
+  }catch(error){toast(error.message);}
+};
+document.querySelectorAll("[data-plus-period]").forEach(button=>button.onclick=()=>renderPlusReport(Number(button.dataset.plusPeriod)));
 
 let reminderInterval=null;
 function startReminderChecks(){

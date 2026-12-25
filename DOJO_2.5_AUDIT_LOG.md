@@ -240,3 +240,171 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 - O estado de presença do campo local não é marcado prematuramente antes de a hidratação inicial terminar.
 - O teste comportamental cobre a combinação e a deduplicação dos históricos.
 - A suíte continua com 27 testes declarados; execução de CI após as alterações ainda não confirmada.
+
+
+## Rodada de auditoria — 25/12/2026
+
+### Referência e controle de versão
+- A referência `Versao-2.0` foi consultada como base atual; seu commit identificado foi `13cb57ba586f0d3da8d423550a4fc49ea7678a06`.
+- Foi criada a branch isolada `dojo-2.5-release-candidate` a partir dessa referência. Nenhum arquivo da branch de produção foi alterado nesta rodada.
+- A branch histórica `dojo-2.5-dev` está seis commits atrás de `Versao-2.0` segundo a comparação do GitHub. Ela foi preservada, sem reset ou exclusão.
+- O documento `DOJO_2.5_MASTER_PLAN.md` passa a centralizar fases, critérios de aceite, bloqueios e dependências do responsável.
+
+### CI confirmado
+- Workflow `DOJO validation`, execução #126, commit `13cb57ba586f0d3da8d423550a4fc49ea7678a06`.
+- Resultado: **success**.
+- Sintaxe JavaScript: aprovada.
+- Testes automatizados: **28 aprovados, 0 falhas**.
+- O aviso de depreciação do runtime Node 20 das actions foi observado nos logs; o workflow declara Node.js 22 para o projeto. Avaliar atualização futura das actions, sem misturar essa manutenção com a liberação funcional.
+
+### Supabase — verificação bloqueada
+- `get_project` retornou o projeto `rhqfrsaiooddrudhbhum` como `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- `list_edge_functions` confirmou `delete-account` ativa, versão 4, `verify_jwt=true`.
+- `list_migrations` e uma consulta SQL somente de leitura falharam com `password authentication failed for user postgres`.
+- `get_issues` retornou verificações indisponíveis/hibernação para outro identificador interno; não é evidência de ausência de problemas.
+- Nenhuma migration, política, grant, configuração de Auth ou dado foi alterado nesta rodada. A auditoria de schema/RLS fica **bloqueada**, até restabelecer a conexão administrativa e confirmar o projeto correto.
+
+### Observações de código para revisão posterior
+- A sincronização usa atualização condicional pela coluna `revision`, detecta retorno sem linha e abre conflito explícito; também impede gravação antes de terminar a hidratação inicial. Os testes atuais verificam parte dessas barreiras por inspeção estática, mas ainda falta teste integrado concorrente com duas sessões reais.
+- Conteúdo de diário, hábitos, metas e timeline passa por `esc()` em pontos de inserção HTML inspecionados. Completar revisão de todos os templates dinâmicos e validação de dados carregados da nuvem.
+- `timeline.js` valida datas por formato textual em alguns caminhos; avaliar validação de calendário real e dados malformados antes de ampliar os relatórios.
+- `privacy.html` e `terms.html` identificam-se como minutas e exigem responsável, canal de suporte/privacidade e revisão jurídica antes do beta público.
+
+### Próximas ações
+1. Revalidar conexão administrativa Supabase e schema/RLS sem fazer alterações.
+2. Revisar integralmente fluxo de sync e testes de concorrência.
+3. Revisar validação de dados remotos e datas em timeline.
+4. Executar beta funcional Android/desktop e CORS com contas descartáveis.
+5. Atualizar este log com evidência de cada teste, sem declarar aprovação por inferência.
+
+
+### Correção de integridade da linha do tempo — 25/12/2026
+- `timeline.js` agora valida datas de calendário reais (incluindo mês/dia e anos bissextos), em vez de aceitar somente o formato `YYYY-MM-DD`.
+- Foi acrescentado um 29º teste automatizado para impedir que datas impossíveis apareçam em eventos ou sejam aceitas nos resumos.
+- O código da branch candidata passou por `node --check` e por quatro verificações Node.js isoladas: rejeição de data impossível em evento, rejeição de data impossível no resumo, rejeição de mês fora do intervalo e aceitação de data válida.
+- **A suíte completa de 29 testes ainda não tem execução de GitHub Actions confirmada** após essa alteração. A última execução CI comprovada continua sendo 28/28 no commit base `13cb57b`.
+- Nenhuma alteração no Supabase ou na branch de produção.
+
+
+### Proteção de sessão na resolução de conflitos — 25/12/2026
+- `resolveSyncConflict()` agora captura o usuário e o cliente Supabase da operação e verifica novamente se ambos continuam atuais após cada `await` relevante.
+- Se a conta, o cliente ou o conflito mudar durante a espera, a operação antiga é interrompida antes de aplicar dados remotos ao estado local da nova sessão.
+- Foi acrescentado o 30º teste automatizado para verificar o guard de sessão e os quatro pontos de retorno antecipado.
+- O resolvedor isolado passou por `node --check` e duas verificações Node.js (guard de identidade e quantidade de verificações pós-await).
+- A execução integral dos 30 testes no GitHub Actions continua pendente; o último CI confirmado segue sendo 28/28 no commit-base `13cb57b`.
+- Nenhuma mudança no banco, Edge Function ou branch de produção.
+
+
+### Sanitização do histórico de foco e proteção de cloudSave — 25/12/2026
+- A inspeção de `renderFocusSessions()` identificou que a duração de foco era interpolada em HTML diretamente a partir do snapshot. `normalizeFocusSessions()` agora valida data real, duração permitida e timestamps antes da renderização.
+- `summarizeFocusSessions()`, `buildTimeline()` e `summarizePeriod()` passaram a desconsiderar registros de foco inválidos, evitando `NaN`, datas inválidas e conteúdo inesperado em relatórios. O registro original não é removido do estado por essa filtragem de apresentação.
+- `cloudSave()` agora verifica novamente o usuário e a instância do cliente após cada `fetchLatestProfile()` usado em tratamento de conflito. Os handlers de erro também verificam usuário e cliente para não exibir estado obsoleto após troca de conta.
+- Teste adicional cobre registros de foco malformados/injeção e outro cobre leituras atrasadas de conflito no cloudSave.
+- GitHub Actions run #175 (commit `4837285c681ee7eac0dfa2c11141cda2460ad855`) concluiu com sucesso: **32 testes aprovados, 0 falhas**; verificação de sintaxe aprovada.
+- A execução #173/174 falhou durante a construção de uma asserção de teste; a falha foi corrigida e a execução #175 passou. Não ocultar o histórico de falha intermediária.
+- A branch de produção e o Supabase não foram modificados.
+
+
+### Preparação de atualização PWA — 25/12/2026
+- Como os arquivos estáticos são servidos por cache-first, a branch candidata teve o cache do service worker elevado de `dojo-cache-v2-10` para `dojo-cache-v2-11`, garantindo instalação de um shell candidato novo no beta.
+- O service worker mantém navegação network-first, cache estático em allowlist e não armazena respostas de APIs/autenticação/outros domínios.
+- GitHub Actions run #180, commit `ea2b3ebb51be3fe1218e7d95dd72e523cb24b82a`: sintaxe aprovada e 32 testes aprovados, 0 falhas.
+- A comparação atual da branch candidata com `Versao-2.0` é 35 commits à frente e 0 atrás. Produção permanece intacta.
+
+
+### Compatibilidade de backup e validação de arquivos arquivados — 25/12/2026
+- A revisão do importador identificou que backups com missões antigas sem a propriedade opcional `closing` eram rejeitados, apesar de a ausência desse campo ser compatível com registros legados.
+- A validação agora aceita `closing` ausente ou nulo e continua validando a estrutura quando o fechamento está presente.
+- Chaves de missões arquivadas agora exigem uma data real antes do separador `#`, não apenas o padrão textual de data.
+- Foi adicionado o 33º teste automatizado cobrindo a compatibilidade legada e a rejeição de data impossível em chave arquivada.
+- O commit de código/testes é `f6f8921`; GitHub Actions run #190 concluiu com sucesso: sintaxe aprovada, 33 testes aprovados e 0 falhas.
+- Nenhuma alteração em Supabase, Edge Function ou branch de produção.
+
+
+### Hidratação atômica de perfil remoto — 25/12/2026
+- A leitura de `loadCloud()` e da escolha explícita de versão da nuvem identificou aplicação campo a campo do perfil remoto. Um campo malformado poderia lançar exceção após parte do estado já ter sido substituída.
+- Criada `normalizeCloudProfile()` em `backup.js`: constrói um snapshot completo usando o validador de backup, incluindo hábitos, marcações, diário, metas, revisões, missões, foco, frases e lembretes.
+- `loadCloud()` e `resolveSyncConflict("cloud")` agora validam o registro inteiro antes de alterar o estado em memória.
+- Criada `applyProfileSnapshot()`: grava o snapshot completo no armazenamento local antes de aplicar o objeto ao estado; se a gravação local falhar, o estado em memória permanece inalterado.
+- Acrescentados testes para campos remotos inválidos (metas, datas de marcação e lembretes) e para a ordem validar → persistir → aplicar.
+- Commit de código/testes: `5d4b1da4761c756a553e6ddce5df09953aacb79f`. GitHub Actions run #205 foi localizado, mas estava `queued` na última consulta. **Não declarar a nova suíte aprovada até o run terminar.**
+- A alteração está somente na branch candidata; nenhuma alteração no Supabase ou em `Versao-2.0`.
+
+
+### Resultado CI — hidratação atômica — 25/12/2026
+- Após duas execuções em que o código de produção passou na sintaxe e 34/35 testes passaram, foi corrigida a asserção de ordenação do teste (não era falha na lógica de hidratação).
+- GitHub Actions run #215, commit `352b7ebf95131fdf4e1e26644869d78aac1722e9`: **sintaxe aprovada; 35 testes aprovados; 0 falhas**.
+- O novo teste verifica a normalização completa do perfil remoto, rejeição de campos inválidos e a ordem de validação, persistência local e aplicação em memória.
+- O CI confirma testes automatizados, não substitui o teste manual de contas, aparelhos, conflito, armazenamento e restauração.
+
+
+### Primeira implementação funcional DOJO Plus — 25/12/2026
+- Criado o módulo de domínio plus.js com validação de rotinas, exercícios, treinos, práticas de atenção e projetos; relatórios agregados por período.
+- Interface integrada à navegação: rotina de calistenia com marcação de séries, registro de práticas de meditação/respiração/mantra, projetos com etapas e relatórios 7/30/90 dias.
+- Os dados Plus são armazenados localmente no snapshot por conta e incluídos no backup JSON v5; backups v1-v4 continuam aceitos e recebem Plus vazio por padrão.
+- Adicionado o cache do módulo plus.js no service worker e elevado o cache para dojo-cache-v2-12.
+- Migration aditiva version 7 preparada em supabase/migrations/20261225090000_dojo_plus_data.sql e schema.sql atualizado. **A migration não foi aplicada.**
+- A sincronização Plus não está ativada: o perfil remoto ainda não recebe plus_data, pois é necessário validar schema/RLS e aplicar a migration em ambiente controlado. A interface avisa que dados Plus ficam no aparelho; exportação v5 permite transferência manual.
+- Não foram incluídos áudios; práticas usam registro e orientação textual até existirem ativos originais/licenciados. Temporizador guiado, temporizador de descanso, vínculo direto de tarefas a metas/missões e refinamentos de relatório continuam como melhorias beta.
+- Suíte CI no commit c127dacfd4b6678a290b43920c0807aa4bc8dd22: run #267 concluiu com sucesso; sintaxe aprovada e **44/44 testes aprovados, 0 falhas**.
+- Após esse run foram adicionados testes adicionais para backup Plus v5, validação de unidade/exercício e relatórios 30/90 dias. A execução CI do commit mais recente ainda precisa ser consultada antes de declarar esses testes aprovados.
+- Produção Versao-2.0 permanece intacta; PR #3 permanece draft e não mesclada.
+
+
+### CI complementar DOJO Plus — 25/12/2026
+- As primeiras execuções adicionais (#269–#279) detectaram erro de sintaxe somente no arquivo de teste plus.test.js: duas quebras de linha foram inseridas como caracteres literais \\n. A sintaxe dos módulos de produção passou; o erro estava nos testes recém-adicionados.
+- O arquivo de teste foi corrigido e revalidado no commit 825533f92848c2d0c88d86048937b9191ff47078.
+- GitHub Actions run #280 (push) e #281 (pull_request) concluíram com sucesso: sintaxe aprovada, **45 testes aprovados, 0 falhas**.
+- Os testes Plus cobrem criação/validação de rotinas, registro de séries, práticas, projetos, relatórios 7/30/90 e backup v5 com compatibilidade legada.
+- CI é validação automatizada; não substitui teste manual no Android, troca real de contas, armazenamento, sincronização, migration, acessibilidade ou CORS.
+- Produção permanece intacta. PR #3 segue draft, aberta e não mesclada.
+
+
+
+## Revisão de liberação — 25/12/2026 (continuação)
+
+- PR #3 consultada novamente: aberta, draft, não mesclada; base `Versao-2.0`, head `dojo-2.5-release-candidate`, SHA `37213214bf3f43662f4a52a72d51c142a4105b60`. Produção permanece separada.
+- GitHub Actions run #283 (pull_request) terminou com sucesso para esse SHA; passos de sintaxe e testes concluídos com sucesso. O histórico da rodada registra 45/45 testes, 0 falhas.
+- A revisão do `TEST_PLAN_2.5.md` encontrou números históricos divergentes (38, 35, 32 e 45), referências antigas de cache e status desatualizados. O plano foi reescrito para refletir o estado atual e separar itens confirmados, pendentes e bloqueados.
+- O workflow passa a verificar explicitamente a sintaxe de `plus.js`, além de executar `npm test`.
+- README atualizado para backup v5, cache v2-12, Plus local-first e status real de publicação.
+- Política de Privacidade e Termos atualizados para explicar o beta 2.5, armazenamento local Plus e ausência de cobrança. Os campos de responsável e contato permanecem placeholders deliberados; não podem ir ao público sem preenchimento e revisão jurídica.
+- Supabase `get_project` e `list_projects`: projeto `rhqfrsaiooddrudhbhum` `ACTIVE_HEALTHY`, PostgreSQL 17.11.0.018. Edge Function `delete-account` ativa na versão 4, `verify_jwt=true`.
+- Consultas read-only SQL e listagem de migrations continuam bloqueadas por erro PostgreSQL `28P01 password authentication failed for user postgres`. Nenhuma alteração no banco foi executada. Security Advisor não retornou por indisponibilidade/hibernação do endpoint de advisor; isso não representa aprovação.
+- O usuário informou que os testes anteriores de autenticação, troca de conta e isolamento foram aprovados. Eles são considerados aprovados historicamente; permanece pendente testar a separação local dos novos dados Plus entre duas contas e repetir testes de conta apenas se alterações futuras afetarem esses fluxos.
+- Não houve merge, deploy, aplicação da migration Plus v7 ou alteração na branch `Versao-2.0`.
+
+### Bloqueios restantes antes de publicar
+1. Novo CI após a inclusão de `plus.js` na checagem explícita de sintaxe.
+2. Testes manuais Plus, backup/restauração, PWA/offline e Android/desktop.
+3. Restabelecer SQL administrativo e validar schema/RLS/migrations; decidir manter Plus local no beta ou concluir sincronização com migration v7.
+4. CORS/preflight e fluxo de exclusão com conta descartável (sem repetir a bateria de conta já aprovada, salvo necessidade).
+5. Preencher responsável e contato, revisar privacidade/termos e concluir revisão jurídica.
+6. Confirmar Pages, revisar diff final, aprovação explícita, merge e smoke test pós-deploy.
+
+
+### Preservação dos dados Plus durante hidratação cloud — 25/12/2026
+- Revisão do fluxo identificou que `normalizeCloudProfile()` devolvia Plus vazio, pois os dados Plus não são enviados ao Supabase. Ao aplicar esse snapshot, o estado em memória poderia substituir os dados Plus locais por listas vazias.
+- Correção: `normalizeCloudProfile(profile, defaultHabits, localPlusData)` recebe os dados Plus locais como entrada e os preserva no snapshot normalizado; `applyProfileSnapshot()` persiste `snapshot.plusData` antes de aplicar o snapshot.
+- Os caminhos de hidratação inicial e resolução de conflito que escolhe a nuvem passam explicitamente `S.plusData`; a coluna remota continua fora do payload enquanto a migration v7 não for validada/aplicada.
+- Teste de regressão verifica que rotinas Plus locais sobrevivem à normalização do perfil remoto e que o app utiliza os dados Plus preservados nos dois caminhos.
+- Workflow ampliado para executar `node --check plus.js` explicitamente.
+- GitHub Actions run #294, commit `1f3df528fca2b22800c0739a909981cd8915e927`: sintaxe aprovada, **45/45 testes aprovados, 0 falhas**.
+- Este bug foi corrigido antes de qualquer publicação. A candidata segue em draft e não mesclada. Ainda falta teste manual no aparelho com dados Plus reais, especialmente após login e resolução de conflito.
+
+
+### Consolidação documental e CI — 25/12/2026
+- Plano mestre, escopo, arquitetura Plus e especificação Plus foram reconciliados com a implementação real: Plus local-first no beta, sincronização futura condicionada à validação do Supabase, e recursos já implementados separados de ideias futuras.
+- Run #304 (push) e #305 (pull_request) no head verificado: sucesso, sintaxe aprovada e **45/45 testes aprovados, 0 falhas**.
+- `get_issues` de segurança retornou a checagem como `unavailable` por estado de hibernação reportado pelo endpoint. Não tratar como auditoria limpa.
+- A contagem de commits da candidata foi removida dos documentos operacionais para evitar informação obsoleta a cada atualização; a comparação atual está na PR #3.
+
+
+### Persistência Plus e falhas de armazenamento — 25/12/2026
+- Identificado que handlers do Plus podiam alterar o estado e mostrar confirmação mesmo se `save()` falhasse por quota/indisponibilidade do armazenamento local.
+- Criado `commitPlusMutation()`: valida o novo snapshot, persiste e só mantém a mutação se `save()` retornar sucesso; em falha ou exceção, restaura o estado Plus anterior.
+- Rotinas, treinos, práticas, projetos, etapas, pausa/retomada e exclusões agora passam por `commitPlusData()`. Formulários só são limpos após gravação local bem-sucedida.
+- `save()` agora grava o marcador pendente antes do snapshot e tenta restaurar o marcador anterior se a gravação falhar, evitando estado parcial de sincronização.
+- Testes adicionais cobrem rollback de mutações Plus, handlers da UI e ordem/rollback do marcador de sincronização.
+- GitHub Actions runs #323 (push) e #324 (pull_request) concluíram com sucesso no head `669308168e3ecc781cff3a2d463afaaf5ab4e503`: sintaxe aprovada, **48/48 testes aprovados, 0 falhas**.
+- Nenhum deploy, merge ou alteração no Supabase foi realizado.

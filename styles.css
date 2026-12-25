@@ -60,3 +60,96 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .timeline-mission .timeline-marker,.timeline-goal .timeline-marker{background:var(--gold2)}
 .timeline-journal .timeline-marker,.timeline-review .timeline-marker{background:#b4a0c9}
 @media(max-width:390px){nav{padding-left:1px;padding-right:1px}.nav{min-width:0;flex:1}.nav b{font-size:17px}.nav small{font-size:8px}}
+
+/* DOJO — controles nativos no tema escuro */
+select{
+  width:100%;
+  min-width:0;
+  background:#111314;
+  color:var(--text);
+  color-scheme:dark;
+  border:1px solid #3a3e40;
+  border-radius:8px;
+  padding:12px;
+  font:inherit;
+  outline:none;
+}
+select:focus{border-color:var(--gold)}
+select option{
+  background:#111314;
+  color:var(--text);
+}
+
+/* DOJO 2.5 — padronização global dos campos de formulário */
+:root{color-scheme:dark}
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select{
+  color-scheme:dark;
+  background-color:#111314;
+  color:#f2f0e9;
+  border:1px solid #3a3e40;
+  accent-color:#c7a76a;
+}
+input::placeholder,
+textarea::placeholder{color:#858780;opacity:1}
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"]{
+  color-scheme:dark;
+  background-color:#111314;
+  color:#f2f0e9;
+}
+input[type="file"]{
+  color-scheme:dark;
+  background-color:#111314;
+  color:#f2f0e9;
+}
+input[type="file"]::file-selector-button{
+  color:#f2f0e9;
+  background:#25282a;
+  border:1px solid #46494a;
+  border-radius:6px;
+  padding:7px 10px;
+  margin-right:9px;
+}
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill{
+  -webkit-text-fill-color:#f2f0e9;
+  -webkit-box-shadow:0 0 0 1000px #111314 inset;
+  caret-color:#f2f0e9;
+}
+input:focus,textarea:focus,select:focus{
+  background-color:#111314;
+  color:#f2f0e9;
+  border-color:#c7a76a;
+}
+select option,select optgroup{
+  background-color:#111314;
+  color:#f2f0e9;
+}
+input[type="checkbox"],input[type="radio"]{accent-color:#c7a76a}
+
+
+
+/* DOJO Plus — componentes da experiência beta */
+.plus-notice{border-color:#65583b;background:#24221d}
+.plus-item{padding:12px 0;border-top:1px solid var(--line);margin-top:10px}
+.plus-item .row{margin:5px 0 10px}
+.plus-item>small,.plus-exercise>small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.plus-exercise{padding:10px 0;border-top:1px solid #303438}
+.plus-series{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.plus-series label,.plus-project-tasks label{display:flex!important;align-items:center;gap:7px!important;background:#202325;border:1px solid #34393b;border-radius:8px;padding:8px;color:var(--muted);font-size:11px}
+.plus-series input,.plus-project-tasks input{width:16px;height:16px;accent-color:var(--gold)}
+.plus-project-tasks{display:grid;gap:7px;margin:12px 0}
+.plus-project-tasks .is-done{text-decoration:line-through;color:#828780}
+.plus-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
+.plus-stats b{font-size:21px}
+#plus .stack label{display:grid;gap:7px;color:#d5d1c6;font-size:12px}
+#plus .buttons>*{min-width:0}
+@media(max-width:390px){.plus-stats{gap:5px}.plus-stats>div{padding:10px 7px}.plus-stats b{font-size:18px}}

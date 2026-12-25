@@ -1,6 +1,18 @@
-# DOJO — Plano de preparação antes do Plus
+# DOJO — Plano de preparação e lançamento gratuito do Plus
 
-Este documento acompanha a versão 2.0 na branch `Versao-2.0`. O aplicativo permanece gratuito durante a validação; não implementar cobrança até cumprir os critérios mínimos.
+> **Decisão atualizada em 25/12/2026:** os recursos Plus aprovados serão implementados e disponibilizados gratuitamente durante o lançamento e o beta. A cobrança só será considerada depois da validação com usuários. Não implementar pagamentos, assinatura, compra vitalícia, paywall, tabela de entitlements ou bloqueios comerciais durante esta fase. O núcleo gratuito deverá permanecer acessível no futuro. Este plano substitui qualquer frase anterior que sugira adiar a implementação dos próprios recursos Plus até depois do beta.
+
+## 0. Estratégia de lançamento Plus gratuito
+- [x] Lançamento e período de testes sem cobrança.
+- [x] Todos os recursos Plus que forem incluídos e aprovados no escopo do lançamento ficam desbloqueados para todos.
+- [x] Monetização somente após validar estabilidade, uso, custos e interesse dos usuários.
+- [ ] Fechar o catálogo exato de recursos Plus do lançamento.
+- [ ] Implementar e testar cada módulo Plus antes de anunciá-lo.
+- [ ] Após o beta, decidir catálogo pago, preço, assinatura e/ou compra vitalícia.
+- [x] Não criar paywall, cobrança, entitlements ou bloqueios comerciais nesta versão.
+
+
+Este documento acompanha a versão 2.0 na branch `Versao-2.0`. O aplicativo e os recursos Plus incluídos no lançamento permanecem gratuitos durante a validação; a cobrança só será considerada depois do beta e da aprovação dos critérios mínimos.
 
 ## 1. Fundação e confiabilidade
 - [x] Funcionamento local quando a biblioteca Supabase não estiver disponível.
@@ -50,16 +62,16 @@ Este documento acompanha a versão 2.0 na branch `Versao-2.0`. O aplicativo perm
 - [ ] Testar leitor de tela, navegação por teclado, contraste e zoom em aparelho real.
 - [ ] Definir rotina operacional de backup e recuperação antes de cada publicação.
 
-## 5. Preparação comercial do Plus — intencionalmente não implementada
-- [ ] Definir precisamente os recursos gratuitos e Plus.
-- [ ] Criar entitlements validados no servidor.
-- [ ] Escolher pagamento e distribuição (web/Play Store; iOS futuramente).
-- [ ] Implementar compra, renovação, cancelamento, expiração, reembolso e restauração.
-- [ ] Implementar webhooks/validação de recibos e idempotência.
-- [ ] Criar gerenciamento de assinatura e suporte de cobrança.
-- [ ] Testar direitos Plus entre aparelhos, reinstalações e troca de conta.
-- [ ] Definir preço, termos comerciais e política de cancelamento.
-- [x] Não ativar cobrança nesta versão de validação.
+## 5. Monetização futura — intencionalmente não implementada
+- [ ] Após o beta, definir precisamente os recursos permanentemente gratuitos e os recursos pagos.
+- [ ] Após o beta, criar entitlements validados no servidor.
+- [ ] Após o beta, escolher pagamento e distribuição (web/Play Store; iOS futuramente).
+- [ ] Após o beta, implementar compra, renovação, cancelamento, expiração, reembolso e restauração.
+- [ ] Após o beta, implementar webhooks/validação de recibos e idempotência.
+- [ ] Após o beta, criar gerenciamento de assinatura e suporte de cobrança.
+- [ ] Após o beta, testar direitos Plus entre aparelhos, reinstalações e troca de conta.
+- [ ] Após o beta, definir preço, termos comerciais e política de cancelamento.
+- [x] Não ativar cobrança nesta versão de validação; os recursos Plus incluídos no lançamento ficam abertos a todos.
 
 ## 6. Critérios mínimos antes de liberar o Plus
 1. Dois usuários não conseguem ler, alterar ou excluir dados um do outro.
@@ -79,3 +91,7 @@ Implementado no GitHub na branch `Versao-2.0`: coleção de 366 reflexões, cont
 A sintaxe JavaScript do aplicativo e do módulo de reflexões foi verificada estaticamente, a coleção foi executada para confirmar 366 textos distintos e os IDs referenciados no JavaScript foram conferidos contra o HTML. Isso não substitui testes reais no navegador, Android ou Supabase.
 
 **Verificações concluídas nesta rodada (29/11/2026):** projeto Supabase ativo; migrações 2, 3 e 4 registradas; políticas RLS confirmadas; nenhuma linha órfã em `dojo_profiles`; sincronização entre sessões, isolamento de contas e persistência aprovados pelo usuário; Edge Function `delete-account` publicada e exclusão real de conta descartável confirmada no banco; GitHub Pages e validação automatizada aprovados no commit `b9df30a`.\n\n**Pendências antes de lançamento público/Plus:** testar conflitos offline simultâneos, backup/restauração e arquivos inválidos/grandes, rede/sessão expirada, PWA/offline/acessibilidade em aparelhos reais, URLs e fluxos de autenticação, contato de suporte/privacidade e revisão jurídica. O Security Advisor também aponta proteção contra senhas vazadas desativada; verificar disponibilidade do recurso no plano Supabase e ativá-lo no painel se possível.
+
+
+## Atualização de estratégia — 25/12/2026
+O usuário aprovou o modelo **Plus gratuito durante o lançamento e os testes; cobrança somente depois**. Portanto, os recursos Plus candidatos devem ser implementados antes/durante a fase de preparação do lançamento, ficar acessíveis a todos os usuários durante o beta e ser avaliados com dados de uso. A monetização será uma fase posterior e separada. Não restringir recursos nem dados retroativamente sem comunicação e decisão explícita.

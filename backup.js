@@ -1,5 +1,6 @@
 import { createFocusSession } from "./focus.js";
 import { normalizeGoal } from "./goals.js";
+import { normalizePlusData } from "./plus.js";
 
 // Validação e normalização de backups do DOJO.
 // Este módulo não grava dados: valida tudo antes de a interface pedir confirmação.
@@ -67,16 +68,43 @@ function validateMission(mission, key) {
       requireCondition(isRecord(entry), `Missão ${key}: evento inválido.`);
     }
   }
-  if (mission.closing !== null) {
+  if (mission.closing !== undefined && mission.closing !== null) {
     requireCondition(isRecord(mission.closing), `Missão ${key}: fechamento inválido.`);
     requireCondition(typeof mission.closing.completed === "boolean", `Missão ${key}: conclusão inválida.`);
   }
 }
 
+/**
+ * Persists a fully validated backup before mutating live application state.
+ * If the data write fails, the pending-sync marker is restored and state is untouched.
+ */
+export function commitBackupSnapshot({ storage, dataKey, pendingKey, snapshot, state }) {
+  requireCondition(storage && typeof storage.setItem === "function", "Armazenamento local indisponível.");
+  requireCondition(typeof dataKey === "string" && dataKey.length > 0, "Chave de dados inválida.");
+  requireCondition(isRecord(snapshot) && isRecord(state), "Snapshot de restauração inválido.");
+
+  const previousPending = pendingKey ? storage.getItem(pendingKey) : null;
+  try {
+    if (pendingKey) storage.setItem(pendingKey, "1");
+    storage.setItem(dataKey, JSON.stringify(snapshot));
+  } catch (error) {
+    if (pendingKey) {
+      try {
+        if (previousPending === null) storage.removeItem(pendingKey);
+        else storage.setItem(pendingKey, previousPending);
+      } catch {}
+    }
+    throw error;
+  }
+
+  Object.assign(state, snapshot);
+  return true;
+}
+
 export function validateBackup(input) {
   requireCondition(isRecord(input), "O arquivo não contém um objeto JSON válido.");
   requireCondition(
-    [undefined, 1, 2, 3, 4].includes(input.formatVersion),
+    [undefined, 1, 2, 3, 4, 5].includes(input.formatVersion),
     "Versão de backup não reconhecida."
   );
 
@@ -153,8 +181,9 @@ export function validateBackup(input) {
   requireCondition(isRecord(dailyMissions), "Lista de missões diárias inválida.");
   requireCondition(Object.keys(dailyMissions).length <= 10000, "O backup contém missões demais.");
   for (const [key, mission] of Object.entries(dailyMissions)) {
+    const isArchivedMissionKey = /^\d{4}-\d{2}-\d{2}#[^#]{1,120}$/.test(key) && isDate(key.slice(0, 10));
     requireCondition(
-      isDate(key) || /^\d{4}-\d{2}-\d{2}#[^#]{1,120}$/.test(key),
+      isDate(key) || isArchivedMissionKey,
       `Chave de missão inválida: ${key}.`
     );
     validateMission(mission, key);
@@ -170,6 +199,8 @@ export function validateBackup(input) {
     requireString(quote, `Frase pessoal ${index + 1}`, 180);
   }
 
+  const plusData = normalizePlusData(input.plusData);
+
   const reminders = input.reminders === undefined
     ? { enabled: false, morning: "07:00", night: "21:00" }
     : input.reminders;
@@ -184,7 +215,8 @@ export function validateBackup(input) {
     dailyMissions,
     focusSessions: normalizedFocusSessions,
     customQuotes: [customQuotes[0] || "", customQuotes[1] || ""],
-    reminders
+    reminders,
+    plusData
   };
 }
 
@@ -192,6 +224,44 @@ export function validateBackup(input) {
  * Keeps the local focus history when the local snapshot knows this field.
  * Legacy snapshots without the field inherit the remote history instead.
  */
+
+/**
+ * Converts a cloud profile row into a fully validated local snapshot.
+ * No caller should mutate live state until this function has completed.
+ */
+export function normalizeCloudProfile(profile, defaultHabits = [], localPlusData) {
+  requireCondition(isRecord(profile), "Perfil remoto inválido.");
+  const habits = profile.habits === undefined || profile.habits === null
+    ? defaultHabits
+    : profile.habits;
+  const snapshot = validateBackup({
+    formatVersion: 4,
+    habits,
+    checks: profile.checks ?? {},
+    journal: profile.journal ?? [],
+    goals: profile.goals ?? [],
+    reviews: profile.reviews ?? [],
+    dailyMissions: profile.daily_missions ?? {},
+    focusSessions: profile.focus_sessions ?? [],
+    customQuotes: profile.custom_quotes ?? ["", ""],
+    reminders: profile.reminders ?? { enabled: false, morning: "07:00", night: "21:00" },
+    plusData: localPlusData
+  });
+  return {
+    habits: snapshot.habits,
+    checks: snapshot.checks,
+    journal: snapshot.journal,
+    goals: snapshot.goals,
+    reviews: snapshot.reviews,
+    dailyMissions: snapshot.dailyMissions,
+    focusSessions: snapshot.focusSessions,
+    focusSessionsPresent: true,
+    customQuotes: snapshot.customQuotes,
+    reminders: snapshot.reminders,
+    plusData: snapshot.plusData
+  };
+}
+
 export function preserveLegacyFocusSessions(localSessions, hasLocalField, remoteSessions) {
   if (hasLocalField && Array.isArray(localSessions)) return localSessions;
   const merged = [

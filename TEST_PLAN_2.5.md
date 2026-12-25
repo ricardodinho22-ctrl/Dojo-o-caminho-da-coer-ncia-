@@ -1,121 +1,108 @@
-# DOJO 2.5 — Plano de testes de validação
+# DOJO 2.5 — Plano oficial de validação e publicação
 
-Este roteiro separa CI automatizado, verificações no Supabase e testes manuais que dependem de navegador/dispositivo. Use contas descartáveis para fluxos de segurança e exclusão.
+Atualizado em 25/12/2026. Este documento substitui os números e referências de cache obsoletos das versões anteriores deste roteiro.
 
-## 1. Antes de testar
+## Estado confirmado da candidata
 
-1. Não use a conta principal em testes de exclusão.
-2. Exporte um backup JSON da conta de teste e guarde uma cópia fora do aparelho.
-3. Teste somente a branch de desenvolvimento em ambiente separado; a branch publicada permanece `Versao-2.0`.
-4. Registre cada resultado como aprovado, reprovado ou bloqueado.
+- Branch: `dojo-2.5-release-candidate`.
+- Produção/base: `Versao-2.0`; não alterada.
+- Pull Request #3: aberta, draft, não mesclada.
+- GitHub Actions runs #323 (push) e #324 (pull_request): concluídos com sucesso; sintaxe aprovada e suíte `npm test` aprovada, 48/48 testes e 0 falhas.
+- Service worker da candidata: `dojo-cache-v2-12`.
+- Backup atual: formato v5; formatos v1-v4 continuam aceitos.
+- DOJO Plus: armazenamento local separado por usuário/aparelho; incluído no backup v5; ainda não sincronizado com Supabase.
+- Migration Plus versão 7: preparada, não aplicada.
+- Supabase: projeto `rhqfrsaiooddrudhbhum` em estado `ACTIVE_HEALTHY`; Edge Function `delete-account` ativa na versão 4, `verify_jwt=true`.
+- Acesso SQL administrativo e listagem de migrations falharam com PostgreSQL `28P01 password authentication failed`. Schema, RLS e histórico de migrations não foram reconfirmados nesta rodada. Nenhuma alteração no banco foi feita.
+- Security Advisor/Get Issues não retornou dados: a checagem foi marcada como unavailable por estado de hibernação reportado pelo endpoint; isso não é aprovação nem evidência de vulnerabilidade.
+- Testes de autenticação, troca de conta e isolamento de perfil foram realizados anteriormente e o usuário confirmou que funcionaram. Não repetir a bateria completa sem necessidade; repetir testes direcionados se mudanças futuras afetarem autenticação, sessão ou sincronização.
 
-## 2. CI automatizado
+## 1. Testes automatizados
 
-- [x] Sintaxe JavaScript verificada no GitHub Actions.
-- [x] Testes de reflexões, IDs estáticos, cache PWA, RLS, missões, backup, segurança, metas, foco e linha do tempo.
-- [x] Última suíte confirmada nesta rodada: 22 testes aprovados, 0 falhas.
-- [ ] Adicionar testes de navegador automatizados para fluxos integrados quando a infraestrutura de browser test estiver definida.
+- [x] Sintaxe JavaScript e suíte automatizada no CI.
+- [x] Cobertura de backup v5 e compatibilidade v1-v4.
+- [x] Cobertura de rotinas, séries, práticas, projetos e relatórios Plus.
+- [x] Cobertura de datas, missões, foco, hidratação e restauração atômica.
+- [x] `plus.js` incluído na verificação explícita `node --check`; run #294 concluído com sucesso.
+- [x] Run #294 no head `1f3df528fca2b22800c0739a909981cd8915e927`: sintaxe aprovada; 45 testes aprovados, 0 falhas.
 
-## 3. Supabase e persistência
+### Regressão de sincronização Plus
 
-1. Confirmar que `dojo_profiles.focus_sessions` é JSONB, NOT NULL e default `[]`.
-2. Confirmar que `dojo_schema_migrations` registra versão 6.
-3. Confirmar que RLS de `dojo_profiles` continua habilitada e que SELECT/INSERT/UPDATE exigem `auth.uid() = user_id`.
-4. Com duas contas descartáveis, confirmar que dados de perfil e sessões de foco não atravessam contas.
-5. Criar uma sessão de foco concluída e confirmar que a coluna `focus_sessions` recebe o registro no perfil correto.
-6. Sair, entrar novamente e confirmar que a sessão aparece no histórico.
-7. Testar sincronização entre dois aparelhos e conflito por edições offline simultâneas.
-8. Confirmar que perfis antigos recebem array vazio por default e continuam compatíveis.
+- [x] Normalização de perfil remoto preserva o objeto Plus local, sem depender de coluna remota.
+- [x] Aplicação do snapshot grava e mantém `snapshot.plusData`.
+- [x] Teste de regressão verifica a preservação do Plus na hidratação e na resolução de conflito.
+- [x] CI #294 executou 45 testes, 45 aprovados e 0 falhas.
 
-## 4. Metas estruturadas
+## 2. Testes manuais em navegador, Android e desktop
 
-1. Criar uma meta com prioridade baixa, normal e alta em rodadas separadas.
-2. Criar meta com e sem prazo.
-3. Criar meta com várias etapas.
-4. Marcar e desmarcar etapas; conferir progresso percentual.
-5. Concluir e reabrir a meta; conferir registro na linha do tempo.
-6. Recarregar, sair/entrar e conferir persistência.
-7. Confirmar que metas antigas continuam visíveis com prioridade normal, sem prazo e sem etapas.
+Marcar cada item como aprovado, reprovado ou bloqueado e registrar aparelho/navegador e observações.
 
-## 5. Pomodoro e histórico de foco
+- [ ] Abrir a candidata em Android e desktop; conferir carregamento, navegação e ausência de erros visíveis.
+- [ ] Criar rotina de calistenia, marcar séries, salvar treino, fechar/reabrir e confirmar persistência.
+- [ ] Registrar meditação, respiração e mantra; conferir histórico e relatório.
+- [ ] Criar projeto, concluir etapas, pausar e retomar.
+- [ ] Conferir relatórios de 7, 30 e 90 dias com dados de teste.
+- [ ] Exportar backup v5, restaurar em perfil de teste e conferir dados de todos os módulos.
+- [ ] Confirmar rejeição de backup inválido sem alteração do estado atual.
+- [ ] Testar Plus offline e confirmar que os dados permanecem no aparelho.
+- [ ] Testar especificamente a separação dos dados Plus entre duas contas no mesmo aparelho. Os testes gerais de conta já foram aprovados anteriormente; este item cobre a nova camada Plus.
+- [ ] Confirmar que o aviso de armazenamento local e a recomendação de exportar backup estão claros.
+- [ ] Testar atualização do service worker para `dojo-cache-v2-12`, uso offline e retorno online.
+- [ ] Confirmar que cache não armazena respostas Supabase/Auth ou de outros domínios.
+- [ ] Conferir formulários escuros, foco, contraste, zoom, labels, teclado e leitor de tela.
 
-1. Testar 5, 10, 15 e 25 minutos.
-2. Confirmar que o seletor fica bloqueado durante a contagem.
-3. Reiniciar a sessão e confirmar que uma sessão incompleta não é registrada.
-4. Concluir uma sessão e confirmar histórico local, resumo e sincronização.
-5. Exportar backup v4 e confirmar que as sessões estão incluídas.
-6. Restaurar backup v4 e confirmar sessões.
-7. Restaurar backups antigos e confirmar que o histórico começa vazio, sem apagar outros dados.
+## 3. Supabase e segurança
 
-## 6. Linha do tempo e relatórios
+- [x] Projeto identificado e status de serviço `ACTIVE_HEALTHY` confirmado.
+- [x] Edge Function `delete-account` ativa, versão 4, `verify_jwt=true`.
+- [ ] Restabelecer acesso administrativo SQL.
+- [ ] Confirmar tabela `dojo_profiles`, colunas, tipos, defaults e versão de migrations.
+- [ ] Confirmar RLS habilitada e políticas SELECT/INSERT/UPDATE limitadas a `auth.uid() = user_id`.
+- [ ] Confirmar grants, FK de exclusão em cascata e privacidade de `dojo_schema_migrations`.
+- [ ] Conferir URLs de redirecionamento do Auth e origin de produção no CORS.
+- [ ] Testar preflight CORS no domínio publicado e rejeição de origem não autorizada.
+- [ ] Testar exclusão funcional somente com conta descartável, confirmando remoção do perfil vinculado.
+- [ ] Verificar ausência de chave service_role/secret em arquivos públicos e histórico da candidata.
+- [ ] Consultar Security Advisor quando o endpoint estiver disponível.
 
-1. Registrar hábito, diário, revisão, missão, etapa de meta, meta concluída e sessão de foco.
-2. Confirmar que os eventos aparecem na linha do tempo com data coerente.
-3. Conferir resumos dos últimos 7 e 30 dias.
-4. Confirmar que eventos não aparecem duplicados após arquivar/reagendar missão.
-5. Confirmar que não há ranking, comparação ou exposição de dados de outras contas.
+### Portão específico da sincronização Plus
 
-## 7. Backup e restauração
+A opção segura para o primeiro beta é manter Plus local, com aviso e backup, caso o acesso administrativo continue bloqueado. Não habilitar sincronização Plus antes de:
 
-1. Exportar backup v4 com dados de todos os módulos.
-2. Alterar alguns dados e restaurar o backup.
-3. Confirmar hábitos, checks, diário, metas, etapas, revisões, missões, frases, lembretes e foco.
-4. Testar JSON inválido, datas impossíveis, tipos incorretos, estados de missão inválidos, frases longas e arquivos acima de 10 MB.
-5. Confirmar que um backup inválido é rejeitado antes de substituir o estado atual.
-6. Testar formatos antigos 1, 2 e 3.
+1. Confirmar schema e RLS no projeto correto.
+2. Aplicar a migration `20261225090000_dojo_plus_data.sql` em ambiente controlado.
+3. Validar leitura, gravação, conflitos, troca de conta e compatibilidade de perfis antigos.
+4. Só então incluir `plus_data` no payload e na normalização remota.
 
-## 8. PWA e segurança do cache
+A migration está preparada e **não foi aplicada**. Não executar sem conexão válida e validação prévia.
 
-1. Instalar o PWA no Android e testar atualização para cache `dojo-cache-v2-9`.
-2. Testar navegação online e offline.
-3. Testar retorno online e carregamento de módulos estáticos.
-4. Confirmar que requisições do Supabase, Auth, APIs e domínios externos não são armazenadas no Cache Storage.
-5. Confirmar que o service worker não apaga caches de outros aplicativos na mesma origem.
-6. Testar leitor de tela, teclado, zoom, contraste e telas pequenas.
+## 4. Privacidade, termos e suporte
 
-## 9. Autenticação e exclusão de conta
+- [ ] Definir identificação do controlador/responsável pelo DOJO.
+- [ ] Definir e-mail ou canal de contato para privacidade e suporte.
+- [ ] Atualizar Política de Privacidade para explicar dados Plus locais, backup v5 e ausência temporária de sincronização Plus.
+- [ ] Atualizar Termos para refletir DOJO 2.5 beta gratuito e ausência de cobrança.
+- [ ] Revisar os documentos com orientação jurídica antes de abertura pública ampla.
+- [ ] Conferir links das páginas legais dentro do aplicativo.
 
-1. Testar cadastro, login, logout e recuperação de senha com conta descartável.
-2. Confirmar URLs permitidas de redirecionamento no Supabase.
-3. A Edge Function versão 4 está publicada com origin GitHub Pages permitido e `verify_jwt=true`.
-4. Testar preflight CORS a partir do domínio permitido e rejeição de domínio não permitido.
-5. Testar exclusão com conta descartável e confirmar que somente a conta autenticada é removida.
-6. Não publicar chave service role no cliente ou no repositório.
+Os documentos continuam como minutas enquanto os campos do responsável/contato e a revisão jurídica estiverem pendentes. Não inventar dados do responsável.
 
-## 10. Pendências que dependem de configuração externa
+## 5. Publicação e pós-publicação
 
-- [ ] Verificar no painel Supabase se o plano permite proteção contra senhas vazadas (documentação indica Pro ou superior).
-- [ ] Confirmar o endereço de produção permitido no CORS.
-- [ ] Republicar a Edge Function somente após confirmar o domínio e executar teste com conta descartável.
-- [ ] Testes reais em Android e desktop.
-- [ ] Revisão jurídica de Política de Privacidade e Termos, responsável e canal de suporte.
+- [ ] Confirmar fonte do GitHub Pages e URL exata de produção.
+- [ ] Confirmar que Pages continua apontando para `Versao-2.0` durante a preparação.
+- [ ] Fechar todos os bloqueios críticos e atualizar este plano/log com evidências.
+- [ ] Revisar o diff completo da PR #3 e confirmar CI verde no head final.
+- [ ] Solicitar aprovação explícita final antes de mesclar.
+- [ ] Mesclar a PR #3 na branch `Versao-2.0`.
+- [ ] Aguardar deploy do GitHub Pages e verificar URL pública.
+- [ ] Fazer smoke test em Android e desktop, login, navegação, backup e PWA.
+- [ ] Monitorar relatos iniciais e manter plano de rollback para o commit anterior.
 
-## Critério de aprovação do beta
+## Critérios de bloqueio
 
-Não publicar enquanto houver perda de dados, falha de isolamento entre contas, erro crítico de autenticação, backup que corrompa dados, conflito que sobrescreva silenciosamente ou falha grave no PWA. A aprovação do CI não substitui testes reais.
+Não publicar se houver perda ou mistura de dados, falha de isolamento, erro crítico de autenticação, backup que corrompa registros, conflito que sobrescreva dados silenciosamente, falha grave do PWA, CORS inseguro ou documentos legais sem responsável e contato definidos.
 
+## Decisão de produto
 
-## 11. Migração de dados e timestamps (adicionado)
-1. Preparar um perfil de teste com sessões de foco na nuvem e um snapshot local antigo sem a propriedade `focusSessions`, com sincronização pendente.
-2. Confirmar que a primeira sincronização preserva todas as sessões remotas.
-3. Repetir com um snapshot local que já contenha sessões próprias e confirmar que o histórico local é preservado.
-4. Restaurar backup com timestamps válidos de metas e etapas.
-5. Confirmar rejeição de backup com `completedAt`, `createdAt` ou `updatedAt` malformados, sem alterar os dados existentes antes da validação.
-
-
-## 12. Barreira de hidratação inicial
-1. Com uma conta de teste e conexão lenta, iniciar sessão e editar um campo imediatamente após autenticar.
-2. Confirmar que a alteração fica salva localmente, mas nenhuma escrita remota ocorre antes da leitura do perfil.
-3. Com dados remotos existentes e sincronização local pendente, confirmar reconciliação antes da primeira escrita.
-4. Repetir com perfil novo e confirmar que a criação remota ocorre somente após a consulta inicial confirmar ausência de perfil.
-5. Simular falha de leitura; confirmar que o DOJO não envia um snapshot incompleto para a nuvem.
-
-
-## 13. Edição concorrente durante a hidratação
-1. Entrar em uma conta com dados remotos existentes.
-2. Em conexão lenta, editar um hábito ou diário antes de a leitura inicial terminar.
-3. Confirmar que o aplicativo apresenta o conflito e não substitui a edição local.
-4. Escolher explicitamente a versão local e confirmar que a gravação respeita a revisão remota.
-5. Repetir escolhendo a versão da nuvem e confirmar que a edição local é descartada somente após confirmação explícita.
-
-6. Em uma conta com snapshot legado e histórico remoto, concluir uma sessão de foco enquanto a consulta inicial ainda está pendente. Confirmar que a sincronização mantém o histórico remoto e acrescenta a sessão recém-concluída sem duplicatas.
+Todos os módulos Plus implementados permanecem gratuitos e desbloqueados durante lançamento e beta. Não ativar billing, assinatura, compra vitalícia, paywall, entitlement ou bloqueio nesta fase. O núcleo gratuito permanece preservado.

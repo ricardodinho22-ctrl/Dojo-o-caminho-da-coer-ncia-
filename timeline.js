@@ -1,7 +1,16 @@
+import { normalizeFocusSessions } from "./focus.js";
+
 // Linha do tempo e relatórios derivados dos dados já sincronizados pelo perfil.
 
 const short = (value, max = 220) => String(value ?? "").trim().slice(0, max);
-const validDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const validDate = value => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+};
 
 function eventDate(timestamp, fallback) {
   const parsed = Date.parse(timestamp || "");
@@ -70,7 +79,7 @@ export function buildTimeline(data = {}, limit = 40) {
     }
   }
 
-  for (const session of Array.isArray(data.focusSessions) ? data.focusSessions : []) {
+  for (const session of normalizeFocusSessions(data.focusSessions)) {
     add(session.date, "focus", "Sessão de foco concluída",
       Number(session.durationMinutes) + " minutos de atenção dedicada",
       session.completedAt, session.id);
@@ -102,7 +111,7 @@ export function summarizePeriod(data = {}, days = 7, today) {
   const goalsCompleted = (Array.isArray(data.goals) ? data.goals : []).filter(goal =>
     goal.done && inRange(String(goal.completedAt || "").slice(0, 10))
   ).length;
-  const focusSessions = (Array.isArray(data.focusSessions) ? data.focusSessions : []).filter(item => inRange(item.date));
+  const focusSessions = normalizeFocusSessions(data.focusSessions).filter(item => inRange(item.date));
   const missionsCompleted = Object.values(data.dailyMissions || {}).filter(mission =>
     mission?.closing?.completed === true && inRange(mission.date)
   ).length;
