@@ -29,11 +29,17 @@ O catálogo será refinado durante o beta. Nenhum item deve ser anunciado como d
 ### Fase A — construir e lançar gratuitamente
 1. Implementar os módulos Plus aprovados e integrá-los à experiência DOJO.
 2. Manter todos os módulos desbloqueados para todas as contas.
-3. Persistir dados com isolamento por usuário, validação de backup e sincronização.
+3. Persistir dados localmente, separados por conta, com validação de backup; habilitar sincronização apenas depois de validar schema/RLS e migration.
 4. Testar em Android, desktop, modo offline e múltiplas contas.
 5. Não criar tabela de entitlement, controle de acesso comercial, integração de pagamentos ou paywall nesta fase.
 
-### Fase B — validar o beta
+#### Estado técnico atual da primeira fatia (25/12/2026)
+- Calistenia, práticas textuais, projetos e relatórios 7/30/90 já possuem primeira implementação funcional.
+- Os dados Plus ficam locais, separados por usuário/aparelho, e são incluídos no backup v5.
+- A migration v7 está preparada, mas não aplicada; sincronização Plus permanece desativada enquanto o acesso SQL administrativo e o schema/RLS não forem confirmados.
+- O CI atual registra 45/45 testes aprovados. Testes manuais em Android/desktop, backup/restore e isolamento Plus entre contas continuam pendentes.
+
+## Fase B — validar o beta
 - Observar estabilidade, uso real, retenção, custos de infraestrutura e feedback.
 - Corrigir problemas antes de decidir quais recursos permanecem gratuitos ou passam a integrar o Plus pago.
 - Comunicar com antecedência qualquer mudança futura de acesso; não bloquear dados já criados.
