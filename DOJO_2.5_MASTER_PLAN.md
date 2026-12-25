@@ -95,7 +95,7 @@
 - [ ] Manter testes de compatibilidade de backup e migração de dados.
 - [ ] Cobrir funções puras de missão, metas, foco, timeline e relatórios.
 - [ ] Acrescentar testes de integração de sincronização/concorrência quando o ambiente de teste permitir.
-- [ ] Confirmar que todos os 28 testes atuais continuam passando; qualquer novo teste deve aumentar a cobertura útil.
+- [ ] Confirmar que todos os 32 testes atuais continuam passando; qualquer novo teste deve aumentar a cobertura útil.
 
 ### Fase 5 — Beta fechado
 - [ ] Testar Android instalado e navegador desktop.
@@ -152,3 +152,11 @@ Solicitar ao responsável somente quando necessário:
 - Protegida a resolução de conflitos contra troca de conta/cliente durante operações assíncronas em `app.js`.
 - A suíte agora declara 30 testes. Dois trechos alterados foram verificados isoladamente com Node.js; o CI completo da branch candidata ainda precisa confirmar todos os testes.
 - Beta funcional ainda necessário para comprovar o comportamento real de troca de conta e concorrência.
+
+
+### Rodada de validação e proteção de dados — 25/12/2026
+- O histórico de foco agora passa por `normalizeFocusSessions()` antes de ser apresentado em relatórios, timeline e interface. Registros inválidos vindos da nuvem são ignorados na apresentação, sem apagar o snapshot original do usuário.
+- `cloudSave()` agora confirma identidade do usuário e instância Supabase depois de cada leitura remota usada para abrir conflito, e restringe mensagens de erro à sessão/cliente que iniciou a operação.
+- A suíte final desta rodada contém **32 testes**. GitHub Actions run #175, commit `4837285c681ee7eac0dfa2c11141cda2460ad855`: sintaxe aprovada, 32 testes aprovados, 0 falhas.
+- A PR #3 permanece draft, aberta e não mesclada. Nenhum deploy ou alteração na branch de produção foi realizado.
+- Pendências de maior prioridade: revalidar RLS/schema no Supabase com acesso administrativo, teste real de conflito/troca de conta, backup/restore em Android e CORS da Edge Function.
