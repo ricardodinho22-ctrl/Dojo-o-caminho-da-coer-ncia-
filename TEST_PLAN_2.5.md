@@ -134,3 +134,11 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 - Foi incluída cobertura para datas impossíveis na linha do tempo e nos resumos.
 - A validação isolada do módulo `timeline.js` passou em 4 verificações Node.js.
 - A execução completa de CI dos 29 testes ainda está pendente; não considerar este item aprovado até haver um run verde.
+
+
+## 16. Troca de conta durante resolução de conflito
+1. Com uma conta de teste, provocar um conflito de sincronização entre duas sessões.
+2. Iniciar a resolução escolhendo a nuvem e, enquanto a leitura estiver pendente, encerrar a sessão ou trocar de conta.
+3. Confirmar que os dados remotos da conta anterior não aparecem no estado local da nova conta.
+4. Repetir escolhendo manter a versão local; confirmar que uma resposta atrasada não altera o estado da sessão seguinte.
+5. Repetir com troca de cliente/configuração e confirmar interrupção segura.
