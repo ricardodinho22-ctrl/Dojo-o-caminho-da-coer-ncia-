@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { validateBackup } from "./backup.js";
 import {
   emptyPlusData, normalizePlusData, createRoutine, createWorkout,
   createPractice, createProject, toggleProjectTask, summarizePlus
