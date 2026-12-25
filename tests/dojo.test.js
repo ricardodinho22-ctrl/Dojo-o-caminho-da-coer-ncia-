@@ -40,7 +40,7 @@ test("all static DOM IDs referenced by app.js exist in index.html", async () => 
 
 test("the service worker caches the app's required static modules and legal pages", async () => {
   const sw = await read("../sw.js");
-  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./focus.js", "./timeline.js", "./reflections.js", "./styles.css", "./privacy.html", "./terms.html"]) {
+  for (const path of ["./index.html", "./app.js", "./daily-mission.js", "./backup.js", "./goals.js", "./focus.js", "./timeline.js", "./reflections.js", "./plus.js", "./styles.css", "./privacy.html", "./terms.html"]) {
     assert.ok(sw.includes(path), `missing from service worker cache list: ${path}`);
   }
 });
@@ -132,7 +132,7 @@ test("schema persists daily missions and preserves per-user access policies", as
 
 test("backup v4 includes missions and focus sessions while accepting previous formats", async () => {
   const app = await read("../app.js");
-  assert.match(app, /formatVersion:4/);
+  assert.match(app, /formatVersion:5/);
   assert.match(app, /dailyMissions:S\.dailyMissions/);
   const backup = await read("../backup.js");
   assert.match(backup, /\[undefined, 1, 2, 3, 4\]/);
