@@ -109,8 +109,8 @@
 ## 5. Dados, compatibilidade e sincronização
 
 - Definir um objeto versionado de dados Plus, validado integralmente antes de aplicar ao estado.
-- Persistir no armazenamento local e sincronizar no perfil Supabase com isolamento RLS.
-- Preparar migration aditiva e reversível para o campo JSONB necessário; não executar enquanto a conexão administrativa e o schema não forem confirmados.
+- No beta atual, persistir localmente em chave separada por conta e incluir no backup JSON v5.
+- A sincronização Supabase é uma etapa futura: só habilitar após confirmar schema/RLS, aplicar a migration aditiva v7 e testar conflitos/troca de conta.
 - Atualizar backup com versão compatível; backups antigos devem ser aceitos com valores padrão seguros.
 - Importação deve validar o objeto completo antes de substituir dados; falha de armazenamento não pode deixar estado parcial.
 - Conflitos entre dispositivos devem permanecer explícitos; nunca sobrescrever silenciosamente.
@@ -143,7 +143,7 @@ Depois do beta, uma decisão separada poderá definir preço, catálogo e modelo
 4. Implementar temporizadores de meditação/respiração e mantras textuais.
 5. Implementar projetos/jornadas integrados às metas e missões.
 6. Implementar relatórios 7/30/90 dias.
-7. Integrar UI, persistência, nuvem, backup e PWA.
+7. Integrar UI, persistência local, backup e PWA; integrar nuvem somente após validar schema/RLS e migration.
 8. Rodar CI completo e beta manual Android/desktop.
 9. Publicar somente após resolver bloqueios de segurança, banco, CORS e documentação legal.
 
@@ -165,4 +165,5 @@ Limitações e pendências:
 - Migration aditiva versão 7 preparada, mas não aplicada. Só ativar o campo plus_data no payload após validar schema/RLS e executar migration no Supabase.
 - Sem áudio, pois nenhum ativo original/licenciado foi fornecido.
 - Temporizador de prática, temporizador de descanso, vinculação de tarefas a metas/missões e relatórios ampliados seguem como melhorias beta.
-- A implementação não substitui testes reais em Android/desktop, backup/restore, acessibilidade e troca de conta.
+- A implementação não substitui testes reais em Android/desktop, backup/restore, acessibilidade e isolamento local Plus entre contas.
+- Foi corrigida regressão em que hidratação do perfil cloud podia esvaziar Plus local; normalização agora recebe e preserva o snapshot Plus local, com teste de regressão aprovado no CI #299/#300.
