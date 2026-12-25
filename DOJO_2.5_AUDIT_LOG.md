@@ -276,3 +276,11 @@ O workflow também passou a executar `node --check` explicitamente em `backup.js
 3. Revisar validação de dados remotos e datas em timeline.
 4. Executar beta funcional Android/desktop e CORS com contas descartáveis.
 5. Atualizar este log com evidência de cada teste, sem declarar aprovação por inferência.
+
+
+### Correção de integridade da linha do tempo — 25/12/2026
+- `timeline.js` agora valida datas de calendário reais (incluindo mês/dia e anos bissextos), em vez de aceitar somente o formato `YYYY-MM-DD`.
+- Foi acrescentado um 29º teste automatizado para impedir que datas impossíveis apareçam em eventos ou sejam aceitas nos resumos.
+- O código da branch candidata passou por `node --check` e por quatro verificações Node.js isoladas: rejeição de data impossível em evento, rejeição de data impossível no resumo, rejeição de mês fora do intervalo e aceitação de data válida.
+- **A suíte completa de 29 testes ainda não tem execução de GitHub Actions confirmada** após essa alteração. A última execução CI comprovada continua sendo 28/28 no commit base `13cb57b`.
+- Nenhuma alteração no Supabase ou na branch de produção.
