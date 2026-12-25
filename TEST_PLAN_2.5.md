@@ -7,7 +7,6 @@ Atualizado em 25/12/2026. Este documento substitui os números e referências de
 - Branch: `dojo-2.5-release-candidate`.
 - Produção/base: `Versao-2.0`; não alterada.
 - Pull Request #3: aberta, draft, não mesclada.
-- Head verificado: `37213214bf3f43662f4a52a72d51c142a4105b60`.
 - GitHub Actions runs #323 (push) e #324 (pull_request): concluídos com sucesso; sintaxe aprovada e suíte `npm test` aprovada, 48/48 testes e 0 falhas.
 - Service worker da candidata: `dojo-cache-v2-12`.
 - Backup atual: formato v5; formatos v1-v4 continuam aceitos.
