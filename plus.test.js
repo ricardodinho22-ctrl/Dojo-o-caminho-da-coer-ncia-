@@ -13,7 +13,9 @@ test("Plus routines validate and preserve exercise targets", () => {
   ]});
   assert.equal(routine.exercises.length,2);
   assert.equal(routine.exercises[1].unit,"seconds");
-  assert.throws(()=>createRoutine({name:"",exercises:[{name:"X",sets:2,target:5,unit:"reps"}]}),/Nome da rotina/);\n  assert.throws(()=>createRoutine({name:"Sem exercícios",exercises:[]}),/ao menos um exercício/);\n  assert.throws(()=>createRoutine({name:"Unidade inválida",exercises:[{name:"X",sets:2,target:5,unit:"meters"}]}),/Unidade/);
+  assert.throws(()=>createRoutine({name:"",exercises:[{name:"X",sets:2,target:5,unit:"reps"}]}),/Nome da rotina/);
+  assert.throws(()=>createRoutine({name:"Sem exercícios",exercises:[]}),/ao menos um exercício/);
+  assert.throws(()=>createRoutine({name:"Unidade inválida",exercises:[{name:"X",sets:2,target:5,unit:"meters"}]}),/Unidade/);
   assert.throws(()=>createRoutine({name:"Inválida",exercises:[{name:"X",sets:0,target:5,unit:"reps"}]}),/séries/);
 });
 
@@ -57,7 +59,8 @@ test("Plus reports summarize only recorded activity in a bounded period", () => 
   assert.equal(summary.setsCompleted,2);
   assert.equal(summary.practiceMinutes,8);
   assert.equal(summary.activeProjects,1);
-  assert.equal(summarizePlus(data,30,"2026-12-25").workouts,1);\n  assert.equal(summarizePlus(data,90,"2026-12-25").practiceMinutes,8);\n  assert.throws(()=>normalizePlusData({...emptyPlusData(),practices:[{id:"p",kind:"meditation",minutes:999,date:"2026-12-25"}]}),/Duração/);
+  assert.equal(summarizePlus(data,30,"2026-12-25").workouts,1);\n  assert.equal(summarizePlus(data,90,"2026-12-25").practiceMinutes,8);
+  assert.throws(()=>normalizePlusData({...emptyPlusData(),practices:[{id:"p",kind:"meditation",minutes:999,date:"2026-12-25"}]}),/Duração/);
 });
 
 test("backup v5 validates Plus records and retains legacy backups without Plus data", () => {
