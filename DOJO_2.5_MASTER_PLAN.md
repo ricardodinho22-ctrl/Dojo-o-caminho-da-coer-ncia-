@@ -145,3 +145,10 @@ Solicitar ao responsável somente quando necessário:
 - A sintaxe do módulo e quatro verificações Node.js isoladas passaram. A execução integral do CI após a alteração ainda não foi retornada pelo GitHub.
 - Foi aberta a PR draft #3 (`[DRAFT] DOJO 2.5 — auditoria e candidato (não publicar)`) para manter o candidato revisável e preparar a validação. Ela permanece aberta, sem merge, sem publicação e sem deploy.
 - O candidato tem como base o commit `13cb57ba586f0d3da8d423550a4fc49ea7678a06`; a branch `Versao-2.0` permanece intacta.
+
+
+### Atualização técnica adicional — 25/12/2026
+- Corrigida a validação de datas impossíveis em `timeline.js` e adicionado teste de regressão.
+- Protegida a resolução de conflitos contra troca de conta/cliente durante operações assíncronas em `app.js`.
+- A suíte agora declara 30 testes. Dois trechos alterados foram verificados isoladamente com Node.js; o CI completo da branch candidata ainda precisa confirmar todos os testes.
+- Beta funcional ainda necessário para comprovar o comportamento real de troca de conta e concorrência.
