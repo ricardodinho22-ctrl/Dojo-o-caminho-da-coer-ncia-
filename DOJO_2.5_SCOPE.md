@@ -3,9 +3,9 @@
 ## Estado operacional atual — 25/12/2026
 
 - Branch candidata: `dojo-2.5-release-candidate`, baseada em `Versao-2.0`.
-- Head: `6338273c598ea2c2adf5f2cf6f9b0b67feaad185`; 103 commits à frente e 0 atrás da base.
+- A candidata está à frente da base e 0 commits atrás; consulte a comparação viva da PR para a contagem atual.
 - PR #3: draft, aberta e não mesclada. Produção permanece intacta.
-- CI #299/#300: sintaxe aprovada e 45/45 testes, 0 falhas.
+- CI #304/#305: sintaxe aprovada e 45/45 testes, 0 falhas.
 - Backup v5 com compatibilidade v1-v4; service worker cache v2-12.
 - Primeira fatia Plus funcional: calistenia, práticas textuais, projetos e relatórios 7/30/90.
 - Plus permanece local-only e entra no backup; não é enviado ao Supabase.
