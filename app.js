@@ -728,6 +728,7 @@ async function cloudSave(){
         if(result.error){
           if(result.error.code==="23505"){
             const remote=await fetchLatestProfile(client,userId);
+            if(!S.user||S.user.id!==userId||S.sb!==client)return;
             if(remote){showSyncConflict(snapshot,remote);toast("Conflito entre aparelhos. Abra Minha conta para escolher a versão.");return;}
           }
           status("Erro de sincronização: "+result.error.message);
@@ -735,6 +736,7 @@ async function cloudSave(){
         }
         if(!result.data){
           const remote=await fetchLatestProfile(client,userId);
+          if(!S.user||S.user.id!==userId||S.sb!==client)return;
           if(remote){
             showSyncConflict(snapshot,remote);
             return;
