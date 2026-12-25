@@ -6,7 +6,7 @@ import { createFocusSession, normalizeFocusSessions, summarizeFocusSessions, FOC
 import { toggleGoalCompletion } from "./goals.js";
 import { buildTimeline, summarizePeriod } from "./timeline.js";
 import { createDailyMission, addMissionCheckIn, investigateMission, adaptMission, closeDailyMission, getMissionForDate, putMissionForDate, MISSION_REASONS } from "./daily-mission.js";
-import { emptyPlusData, normalizePlusData, createRoutine, createWorkout, createPractice, createProject, toggleProjectTask, summarizePlus } from "./plus.js";
+import { emptyPlusData, normalizePlusData, commitPlusMutation, createRoutine, createWorkout, createPractice, createProject, toggleProjectTask, summarizePlus } from "./plus.js";
 
 let createClient=null;
 
@@ -375,6 +375,19 @@ function renderDailyMission(){
   };
 }
 
+function commitPlusData(nextData,successMessage){
+  try{
+    if(!commitPlusMutation(S,nextData,save)){render();return false;}
+    render();
+    if(successMessage)toast(successMessage);
+    return true;
+  }catch(error){
+    toast(error.message);
+    render();
+    return false;
+  }
+}
+
 function renderPlus(){
   const data=S.plusData||emptyPlusData();
   if(!$("plusRoutineList"))return;
@@ -394,7 +407,11 @@ function renderPlus(){
   document.querySelectorAll("[data-plus-save-workout]").forEach(button=>button.onclick=()=>{
     const routine=data.routines.find(item=>item.id===button.dataset.plusSaveWorkout);if(!routine)return;
     const completed=[...document.querySelectorAll("[data-plus-routine]")].filter(input=>input.dataset.plusRoutine===routine.id&&input.checked).map(input=>input.dataset.plusSet);
-    try{const entry=createWorkout({routine,date:today(),completed});S.plusData.workouts=S.plusData.workouts.filter(item=>!(item.routineId===routine.id&&item.date===today()));S.plusData.workouts.push(entry);save();render();toast("Treino registrado. Respeite seu ritmo.");}catch(error){toast(error.message);}
+    try{
+      const entry=createWorkout({routine,date:today(),completed});
+      const workouts=[...S.plusData.workouts.filter(item=>!(item.routineId===routine.id&&item.date===today())),entry];
+      commitPlusData({...S.plusData,workouts},"Treino registrado. Respeite seu ritmo.");
+    }catch(error){toast(error.message);}
   });
   document.querySelectorAll("[data-plus-delete-routine]").forEach(button=>button.onclick=()=>{if(!confirm("Excluir esta rotina? O histórico de treinos será preservado."))return;S.plusData.routines=S.plusData.routines.filter(item=>item.id!==button.dataset.plusDeleteRoutine);save();render();});
   document.querySelectorAll("[data-plus-task]").forEach(input=>input.onchange=()=>{const project=S.plusData.projects.find(item=>item.id===input.dataset.plusProject);if(!project)return;try{S.plusData.projects=S.plusData.projects.map(item=>item.id===project.id?toggleProjectTask(project,input.dataset.plusTask):item);save();render();}catch(error){toast(error.message);}});
@@ -1278,19 +1295,24 @@ $("plusRoutineForm").onsubmit=event=>{
       if(parts.length!==4)throw new Error("Linha "+(index+1)+": use nome | séries | alvo | reps ou seconds.");
       return {name:parts[0],sets:Number(parts[1]),target:Number(parts[2]),unit:parts[3]};
     });
-    S.plusData.routines.push(createRoutine({name:form.get("name"),exercises}));
-    save();event.currentTarget.reset();render();toast("Rotina criada.");
+    const routine=createRoutine({name:form.get("name"),exercises});
+    if(commitPlusData({...S.plusData,routines:[...S.plusData.routines,routine]},"Rotina criada."))event.currentTarget.reset();
   }catch(error){toast(error.message);}
 };
 $("plusPracticeForm").onsubmit=event=>{
   event.preventDefault();const form=new FormData(event.currentTarget);
-  try{S.plusData.practices.push(createPractice({kind:form.get("kind"),minutes:form.get("minutes"),note:form.get("note"),date:today()}));save();event.currentTarget.reset();render();toast("Prática registrada.");}
-  catch(error){toast(error.message);}
+  try{
+    const practice=createPractice({kind:form.get("kind"),minutes:form.get("minutes"),note:form.get("note"),date:today()});
+    if(commitPlusData({...S.plusData,practices:[...S.plusData.practices,practice]},"Prática registrada."))event.currentTarget.reset();
+  }catch(error){toast(error.message);}
 };
 $("plusProjectForm").onsubmit=event=>{
   event.preventDefault();const form=new FormData(event.currentTarget);
-  try{const tasks=String(form.get("tasks")||"").split("\n").map(value=>value.trim()).filter(Boolean);S.plusData.projects.push(createProject({title:form.get("title"),intent:form.get("intent"),dueDate:form.get("dueDate")||null,tasks}));save();event.currentTarget.reset();render();toast("Projeto criado. Escolha uma próxima ação possível.");}
-  catch(error){toast(error.message);}
+  try{
+    const tasks=String(form.get("tasks")||"").split("\n").map(value=>value.trim()).filter(Boolean);
+    const project=createProject({title:form.get("title"),intent:form.get("intent"),dueDate:form.get("dueDate")||null,tasks});
+    if(commitPlusData({...S.plusData,projects:[...S.plusData.projects,project]},"Projeto criado. Escolha uma próxima ação possível."))event.currentTarget.reset();
+  }catch(error){toast(error.message);}
 };
 document.querySelectorAll("[data-plus-period]").forEach(button=>button.onclick=()=>renderPlusReport(Number(button.dataset.plusPeriod)));
 
