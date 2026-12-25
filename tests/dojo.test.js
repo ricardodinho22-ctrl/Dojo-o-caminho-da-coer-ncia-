@@ -482,7 +482,7 @@ test("cloud save ignores delayed conflict reads and errors after account or clie
   const fetchCall = "const remote=await fetchLatestProfile(client,userId);";
   const sessionGuard = "if(!S.user||S.user.id!==userId||S.sb!==client)return;";
   assert.equal(saver.split(fetchCall).length - 1, 2);
-  assert.equal(saver.split(sessionGuard).length - 1, 2);
+  assert.equal(saver.split(sessionGuard).length - 1, 3);
   assert.ok(saver.includes('if(S.user?.id===userId&&S.sb===client)status("Falha na sincronização:'));
   assert.ok(saver.includes('if(S.user?.id===userId&&S.sb===client)status("Fila de sincronização:'));
 });
