@@ -193,6 +193,42 @@ export function validateBackup(input) {
  * Keeps the local focus history when the local snapshot knows this field.
  * Legacy snapshots without the field inherit the remote history instead.
  */
+
+/**
+ * Converts a cloud profile row into a fully validated local snapshot.
+ * No caller should mutate live state until this function has completed.
+ */
+export function normalizeCloudProfile(profile, defaultHabits = []) {
+  requireCondition(isRecord(profile), "Perfil remoto inválido.");
+  const habits = profile.habits === undefined || profile.habits === null
+    ? defaultHabits
+    : profile.habits;
+  const snapshot = validateBackup({
+    formatVersion: 4,
+    habits,
+    checks: profile.checks ?? {},
+    journal: profile.journal ?? [],
+    goals: profile.goals ?? [],
+    reviews: profile.reviews ?? [],
+    dailyMissions: profile.daily_missions ?? {},
+    focusSessions: profile.focus_sessions ?? [],
+    customQuotes: profile.custom_quotes ?? ["", ""],
+    reminders: profile.reminders ?? { enabled: false, morning: "07:00", night: "21:00" }
+  });
+  return {
+    habits: snapshot.habits,
+    checks: snapshot.checks,
+    journal: snapshot.journal,
+    goals: snapshot.goals,
+    reviews: snapshot.reviews,
+    dailyMissions: snapshot.dailyMissions,
+    focusSessions: snapshot.focusSessions,
+    focusSessionsPresent: true,
+    customQuotes: snapshot.customQuotes,
+    reminders: snapshot.reminders
+  };
+}
+
 export function preserveLegacyFocusSessions(localSessions, hasLocalField, remoteSessions) {
   if (hasLocalField && Array.isArray(localSessions)) return localSessions;
   const merged = [
