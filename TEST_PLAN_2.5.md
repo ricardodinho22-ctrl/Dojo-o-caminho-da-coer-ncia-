@@ -157,3 +157,14 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 2. Importar uma missão com `closing: null`; confirmar que é aceita.
 3. Tentar importar chave arquivada com data impossível, por exemplo `2026-02-31#id`; confirmar rejeição antes de qualquer alteração nos dados.
 4. Confirmar que backups válidos atuais continuam preservando missões arquivadas.
+
+
+## 19. Hidratação atômica de perfil remoto
+1. Criar uma conta de teste com perfil remoto válido contendo hábitos, marcações, diário, metas, revisões, missões, foco, frases e lembretes.
+2. Entrar em outro aparelho e confirmar que o perfil completo é carregado e persistido localmente.
+3. Em ambiente de teste, simular resposta remota com uma meta malformada; confirmar que nenhum campo do estado anterior é parcialmente substituído.
+4. Repetir com data de marcação impossível, sessão de foco inválida, missão malformada e horário de lembrete inválido.
+5. Simular falha de quota/armazenamento local durante a persistência; confirmar que o estado em memória não é aplicado parcialmente.
+6. Durante um conflito, escolher a versão da nuvem com perfil válido e confirmar carregamento completo.
+7. Repetir a escolha da nuvem com perfil inválido; confirmar que o conflito permanece disponível e a versão local continua intacta.
+8. Repetir com dados legados válidos da versão 2.0 para garantir compatibilidade.
