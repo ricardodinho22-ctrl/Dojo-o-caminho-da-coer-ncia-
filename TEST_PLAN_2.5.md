@@ -13,7 +13,7 @@ Este roteiro separa CI automatizado, verificações no Supabase e testes manuais
 
 - [x] Sintaxe JavaScript verificada no GitHub Actions.
 - [x] Testes de reflexões, IDs estáticos, cache PWA, RLS, missões, backup, segurança, metas, foco e linha do tempo.
-- [x] Última suíte confirmada nesta rodada: 22 testes aprovados, 0 falhas.
+- [x] Última suíte confirmada: 28 testes aprovados, 0 falhas, no commit `13cb57ba586f0d3da8d423550a4fc49ea7678a06` (GitHub Actions, 14/12/2026).
 - [ ] Adicionar testes de navegador automatizados para fluxos integrados quando a infraestrutura de browser test estiver definida.
 
 ## 3. Supabase e persistência
@@ -66,7 +66,7 @@ Este roteiro separa CI automatizado, verificações no Supabase e testes manuais
 
 ## 8. PWA e segurança do cache
 
-1. Instalar o PWA no Android e testar atualização para cache `dojo-cache-v2-9`.
+1. Instalar o PWA no Android e testar atualização para cache `dojo-cache-v2-10`.
 2. Testar navegação online e offline.
 3. Testar retorno online e carregamento de módulos estáticos.
 4. Confirmar que requisições do Supabase, Auth, APIs e domínios externos não são armazenadas no Cache Storage.
@@ -119,3 +119,11 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 5. Repetir escolhendo a versão da nuvem e confirmar que a edição local é descartada somente após confirmação explícita.
 
 6. Em uma conta com snapshot legado e histórico remoto, concluir uma sessão de foco enquanto a consulta inicial ainda está pendente. Confirmar que a sincronização mantém o histórico remoto e acrescenta a sessão recém-concluída sem duplicatas.
+
+
+## 14. Estado da auditoria em 25/12/2026
+- A branch candidata `dojo-2.5-release-candidate` foi criada a partir de `Versao-2.0`; a produção não foi alterada.
+- A branch antiga `dojo-2.5-dev` está seis commits atrás da referência `Versao-2.0` e foi preservada.
+- O projeto Supabase aparece como `ACTIVE_HEALTHY` e a Edge Function `delete-account` está ativa na versão 4 com `verify_jwt=true`.
+- A leitura administrativa de migrations e a execução SQL falharam por `password authentication failed`; o verificador de issues também retornou checagens indisponíveis. Portanto, a validação de schema/RLS está bloqueada, não aprovada.
+- O CI confirmado de 28 testes não substitui a validação manual descrita neste plano.
