@@ -127,3 +127,10 @@ Não publicar enquanto houver perda de dados, falha de isolamento entre contas, 
 - O projeto Supabase aparece como `ACTIVE_HEALTHY` e a Edge Function `delete-account` está ativa na versão 4 com `verify_jwt=true`.
 - A leitura administrativa de migrations e a execução SQL falharam por `password authentication failed`; o verificador de issues também retornou checagens indisponíveis. Portanto, a validação de schema/RLS está bloqueada, não aprovada.
 - O CI confirmado de 28 testes não substitui a validação manual descrita neste plano.
+
+
+## 15. Atualização da branch candidata — 25/12/2026
+- A suíte no repositório declara agora 29 testes.
+- Foi incluída cobertura para datas impossíveis na linha do tempo e nos resumos.
+- A validação isolada do módulo `timeline.js` passou em 4 verificações Node.js.
+- A execução completa de CI dos 29 testes ainda está pendente; não considerar este item aprovado até haver um run verde.
